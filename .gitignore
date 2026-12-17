@@ -1,0 +1,21 @@
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+
+# AWS SAM
+.aws-sam/
+samconfig.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
