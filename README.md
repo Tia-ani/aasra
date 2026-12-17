@@ -17,9 +17,9 @@ On a Delhi winter night, a shelter may have free beds while someone nearby sleep
 ## What Aasra does
 
 1. **Shelter staff** update the number of free beds.
-2. **Staff register people** who have given their consent. Registered people get an SMS listing nearby shelters with free beds.
-3. When someone arrives, staff tick **"staying here"** and the messages stop.
-4. When they leave, staff untick it and the messages resume. Staff can also opt a person out permanently.
+2. **Staff register people** who have given their consent. Aasra generates bed alerts listing nearby shelters with free beds (simulated as SMS in an on-screen outbox for this prototype).
+3. When someone arrives, staff tick **"staying here"** and the alerts stop.
+4. When they leave, staff untick it and the alerts resume. Staff can also opt a person out permanently.
 
 ## See someone out in the cold? You can help
 
@@ -37,7 +37,7 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 
 - [ ] Shelter list
 - [ ] Staff screen to update free beds
-- [ ] SMS alerts for available beds
+- [ ] Simulated SMS alerts (on-screen outbox) for available beds
 - [ ] "Staying here" toggle and staff opt-out button
 - [ ] Photo and location report, taken with the camera
 - [ ] Rescue team verification before dispatch
@@ -52,13 +52,14 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 | Logic | Lambda (Python) |
 | Data | DynamoDB |
 | Photos | S3 (private bucket, pre-signed links) |
-| Text messages | SNS |
+| Text messages | Simulated outbox (DynamoDB) |
 | Nightly trigger | EventBridge |
-| Infrastructure | AWS SAM, region ap-south-1 (Mumbai) |
+| Infrastructure | AWS SAM, region ap-southeast-2 (Sydney) |
 
 ```
 Staff screen → API Gateway → Lambda → DynamoDB
-EventBridge (nightly) → Lambda → SNS → SMS
+EventBridge (nightly) / manual trigger → Lambda (send_alerts) → DynamoDB (Simulated outbox)
+Staff outbox screen → API Gateway → Lambda → DynamoDB (Simulated outbox)
 Report form → API Gateway → Lambda → DynamoDB
 Report form → pre-signed link → S3 (private photos)
 Rescue view → API Gateway → Lambda → DynamoDB + S3 (pre-signed view link)
@@ -77,11 +78,16 @@ Rescue view → API Gateway → Lambda → DynamoDB + S3 (pre-signed view link)
 |---|---|
 | Shelter names, locations, capacity | Public DUSIB listings |
 | Free-bed counts | Simulated for this demo |
-| People and phone numbers | Test data only |
+| SMS alerts | Simulated in an on-screen outbox (DynamoDB) |
+| People and phone numbers | Test data only (masked in the outbox UI) |
+
+## Why SMS is simulated
+
+We planned to text bed alerts to people using Amazon SNS. SMS is not supported on our AWS Free plan project, so we show each message in an on-screen outbox instead. With SMS access, and DLT registration for sending at scale in India, these messages would go to people's phones.
 
 ## Limitations
 
-- SMS runs in the SNS sandbox, so it reaches only verified test numbers. There is no reply or "STOP" option; staff handle opt-outs.
+- SMS alerts are simulated in an on-screen outbox because SMS is not supported on our AWS Free plan project. There is no reply or "STOP" option; staff handle opt-outs.
 - Sending at scale in India needs DLT registration.
 - Staff access uses one shared passcode, checked in Lambda. This is a prototype shortcut, not production-grade authentication.
 - A browser cannot fully stop gallery uploads, so every report is checked by a person before action.
