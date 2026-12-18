@@ -112,6 +112,23 @@
       <p id="people-status" class="status-message" aria-live="polite"></p>
       <div id="people-list" class="shelter-list"></div>
     </section>
+
+    <section class="section-divider" aria-label="Outbox simulated SMS">
+      <div class="controls-header">
+        <h2>Outbox - Simulated SMS</h2>
+        <div class="header-actions">
+          <button id="send-alerts-btn" class="btn-primary" type="button">Send alerts now</button>
+          <button id="refresh-outbox-btn" class="btn-secondary" type="button">Refresh</button>
+        </div>
+      </div>
+      <p class="test-only-note">
+        <strong>Simulated SMS: not sent to any phone.</strong>
+        Messages expire automatically after 7 days. Nightly alerts also run at 9:00 PM IST via EventBridge.
+      </p>
+      <p id="send-alerts-feedback" class="card-feedback" aria-live="polite"></p>
+      <p id="outbox-status" class="status-message" aria-live="polite"></p>
+      <div id="outbox-list" class="shelter-list"></div>
+    </section>
   </main>
 
   <footer class="site-footer">

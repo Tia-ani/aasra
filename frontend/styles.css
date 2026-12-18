@@ -523,3 +523,45 @@ body {
   font-size: 0.98rem;
   color: var(--navy);
 }
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.outbox-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.outbox-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.outbox-recipient {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.sms-bubble {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  background: #f0f4fa;
+  border-left: 3px solid var(--navy);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text);
+  word-break: break-word;
+}

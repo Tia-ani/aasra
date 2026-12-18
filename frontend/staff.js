@@ -21,6 +21,12 @@
   const peopleStatusEl = document.getElementById("people-status");
   const peopleListEl = document.getElementById("people-list");
 
+  const sendAlertsBtn = document.getElementById("send-alerts-btn");
+  const refreshOutboxBtn = document.getElementById("refresh-outbox-btn");
+  const sendAlertsFeedback = document.getElementById("send-alerts-feedback");
+  const outboxStatusEl = document.getElementById("outbox-status");
+  const outboxListEl = document.getElementById("outbox-list");
+
   function getPasscode() {
     return sessionStorage.getItem(PASSCODE_KEY) || "";
   }
@@ -44,6 +50,7 @@
     passcodeInput.value = "";
     updatePasscodeUI();
     loadPeople();
+    loadOutbox();
   });
 
   clearPasscodeBtn.addEventListener("click", () => {
@@ -53,6 +60,10 @@
     peopleListEl.innerHTML = "";
     peopleStatusEl.textContent = "Enter the staff passcode above to view registered people.";
     peopleStatusEl.className = "status-message";
+    outboxListEl.innerHTML = "";
+    sendAlertsFeedback.textContent = "";
+    outboxStatusEl.textContent = "Enter the staff passcode above to view the simulated SMS outbox.";
+    outboxStatusEl.className = "status-message";
   });
 
   function setStatus(message, isError = false) {
@@ -460,6 +471,153 @@
     }
   });
 
+  function renderOutbox(messages) {
+    outboxListEl.innerHTML = "";
+    if (!messages.length) {
+      outboxStatusEl.textContent = "No simulated SMS messages yet. Click 'Send alerts now' to generate them.";
+      outboxStatusEl.className = "status-message";
+      return;
+    }
+
+    outboxStatusEl.textContent = `Showing ${messages.length} newest simulated SMS ${messages.length === 1 ? "message" : "messages"} (max 50).`;
+    outboxStatusEl.className = "status-message";
+
+    messages.forEach((msg) => {
+      const card = document.createElement("article");
+      card.className = "outbox-card";
+
+      const header = document.createElement("div");
+      header.className = "outbox-header";
+
+      const left = document.createElement("div");
+      left.className = "outbox-recipient";
+
+      const phone = document.createElement("strong");
+      phone.className = "masked-phone";
+      phone.textContent = msg.maskedPhone || "+91 XXXXX XXXXX";
+
+      const areaTag = document.createElement("span");
+      areaTag.className = "tag";
+      areaTag.textContent = msg.area || "";
+
+      left.appendChild(phone);
+      if (msg.area) left.appendChild(areaTag);
+
+      const time = document.createElement("span");
+      time.className = "updated-at";
+      time.textContent = msg.createdAt
+        ? formatUpdatedAt(msg.createdAt).replace(/^Updated /, "")
+        : "";
+
+      header.appendChild(left);
+      header.appendChild(time);
+
+      const bubble = document.createElement("p");
+      bubble.className = "sms-bubble";
+      bubble.textContent = msg.text || "";
+
+      card.appendChild(header);
+      card.appendChild(bubble);
+      outboxListEl.appendChild(card);
+    });
+  }
+
+  async function loadOutbox() {
+    if (!apiBase) {
+      outboxStatusEl.textContent = "Set API_BASE_URL in frontend/config.js to view the outbox.";
+      outboxStatusEl.className = "status-message";
+      return;
+    }
+    const passcode = getPasscode();
+    if (!passcode) {
+      outboxListEl.innerHTML = "";
+      outboxStatusEl.textContent = "Enter the staff passcode above to view the simulated SMS outbox.";
+      outboxStatusEl.className = "status-message";
+      return;
+    }
+
+    outboxStatusEl.textContent = "Loading outbox…";
+    outboxStatusEl.className = "status-message";
+
+    try {
+      const res = await fetch(`${apiBase}/outbox`, {
+        headers: { "X-Staff-Passcode": passcode },
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        outboxListEl.innerHTML = "";
+        outboxStatusEl.textContent = "Unauthorized — check your staff passcode.";
+        outboxStatusEl.className = "status-message error";
+        return;
+      }
+      if (!res.ok) {
+        outboxStatusEl.textContent = data.error || `Could not load outbox (HTTP ${res.status}).`;
+        outboxStatusEl.className = "status-message error";
+        return;
+      }
+      renderOutbox(Array.isArray(data.messages) ? data.messages : []);
+    } catch (err) {
+      outboxStatusEl.textContent = `Network error (${err.message}).`;
+      outboxStatusEl.className = "status-message error";
+    }
+  }
+
+  sendAlertsBtn.addEventListener("click", async () => {
+    if (!apiBase) {
+      sendAlertsFeedback.textContent = "Set API_BASE_URL in frontend/config.js to trigger alerts.";
+      sendAlertsFeedback.className = "card-feedback error";
+      return;
+    }
+
+    const passcode = getPasscode() || passcodeInput.value;
+    if (!passcode) {
+      sendAlertsFeedback.textContent = "Enter the staff passcode above first.";
+      sendAlertsFeedback.className = "card-feedback error";
+      return;
+    }
+    if (!getPasscode() && passcodeInput.value) {
+      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
+      passcodeInput.value = "";
+      updatePasscodeUI();
+    }
+
+    sendAlertsBtn.disabled = true;
+    sendAlertsFeedback.textContent = "Generating simulated alerts…";
+    sendAlertsFeedback.className = "card-feedback";
+
+    try {
+      const res = await fetch(`${apiBase}/alerts/send`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Passcode": passcode,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        sendAlertsFeedback.textContent = "Unauthorized — check your staff passcode.";
+        sendAlertsFeedback.className = "card-feedback error";
+        return;
+      }
+      if (!res.ok) {
+        sendAlertsFeedback.textContent = data.error || `Failed to send alerts (HTTP ${res.status}).`;
+        sendAlertsFeedback.className = "card-feedback error";
+        return;
+      }
+
+      const created = Number(data.created ?? 0);
+      sendAlertsFeedback.textContent = `Created ${created} simulated SMS ${created === 1 ? "message" : "messages"} (not sent to any phone).`;
+      sendAlertsFeedback.className = "card-feedback success";
+      loadOutbox();
+    } catch (err) {
+      sendAlertsFeedback.textContent = `Network error (${err.message}).`;
+      sendAlertsFeedback.className = "card-feedback error";
+    } finally {
+      sendAlertsBtn.disabled = false;
+    }
+  });
+
   async function loadShelters() {
     setStatus("Loading shelters…");
     listEl.innerHTML = "";
@@ -480,6 +638,8 @@
   updatePasscodeUI();
   refreshBtn.addEventListener("click", loadShelters);
   refreshPeopleBtn.addEventListener("click", loadPeople);
+  refreshOutboxBtn.addEventListener("click", loadOutbox);
   loadShelters();
   loadPeople();
+  loadOutbox();
 })();

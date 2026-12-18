@@ -46,6 +46,12 @@ Resources:
         'GET /people':
           ThrottlingBurstLimit: 10
           ThrottlingRateLimit: 5
+        'POST /alerts/send':
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+        'GET /outbox':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
 
   SheltersTable:
     Type: AWS::DynamoDB::Table
@@ -68,6 +74,20 @@ Resources:
       KeySchema:
         - AttributeName: phone
           KeyType: HASH
+
+  OutboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: messageId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: messageId
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
 
   GetSheltersFunction:
     Type: AWS::Serverless::Function
@@ -149,6 +169,68 @@ Resources:
             Path: /people
             Method: GET
 
+  SendAlertsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/send_alerts/
+      Handler: app.lambda_handler
+      Description: Builds bed availability alerts for active people and saves simulated SMS to Outbox
+      Environment:
+        Variables:
+          PEOPLE_TABLE: !Ref PeopleTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          OUTBOX_TABLE: !Ref OutboxTable
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+              Resource:
+                - !GetAtt PeopleTable.Arn
+                - !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt OutboxTable.Arn
+      Events:
+        NightlyAlerts:
+          Type: Schedule
+          Properties:
+            Schedule: 'cron(30 15 * * ? *)'
+            Description: Nightly Aasra bed alerts at 9:00 PM IST (15:30 UTC)
+            Enabled: true
+        ManualSendAlerts:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /alerts/send
+            Method: POST
+
+  GetOutboxFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/outbox/
+      Handler: app.lambda_handler
+      Description: Staff endpoint returning newest simulated SMS alerts (masked phones, max 50)
+      Environment:
+        Variables:
+          OUTBOX_TABLE: !Ref OutboxTable
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+              Resource: !GetAtt OutboxTable.Arn
+      Events:
+        GetOutbox:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /outbox
+            Method: GET
+
 Outputs:
   ApiUrl:
     Description: Base URL for the Aasra HTTP API
@@ -159,3 +241,6 @@ Outputs:
   PeopleTableName:
     Description: DynamoDB table name for registered people
     Value: !Ref PeopleTable
+  OutboxTableName:
+    Description: DynamoDB table name for simulated SMS outbox
+    Value: !Ref OutboxTable
