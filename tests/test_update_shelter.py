@@ -140,7 +140,8 @@ class TestUpdateShelter(unittest.TestCase):
         self.assertEqual(body["shelter"]["freeBeds"], 15)
         self.assertIn("updatedAt", body["shelter"])
         self.assertIn("attribute_exists(shelterId)", self.table.last_call["ConditionExpression"])
-        self.assertIn(":freeBeds <= capacity", self.table.last_call["ConditionExpression"])
+        self.assertIn(":freeBeds <= #cap", self.table.last_call["ConditionExpression"])
+        self.assertEqual(self.table.last_call["ExpressionAttributeNames"], {"#cap": "capacity"})
 
     def test_zero_beds_is_allowed(self):
         resp = self.app.lambda_handler(_make_event(body={"freeBeds": 0}), None)

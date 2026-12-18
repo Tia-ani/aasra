@@ -94,7 +94,8 @@ def lambda_handler(event, context):
         result = table.update_item(
             Key={"shelterId": shelter_id},
             UpdateExpression="SET freeBeds = :freeBeds, updatedAt = :updatedAt",
-            ConditionExpression="attribute_exists(shelterId) AND :freeBeds <= capacity",
+            ConditionExpression="attribute_exists(shelterId) AND :freeBeds <= #cap",
+            ExpressionAttributeNames={"#cap": "capacity"},
             ExpressionAttributeValues={
                 ":freeBeds": free_beds,
                 ":updatedAt": now_iso,
