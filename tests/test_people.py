@@ -171,6 +171,7 @@ class TestPeopleEndpoints(unittest.TestCase):
 
         body = json.loads(raw_response)
         person = body["person"]
+        self.assertTrue(person["personId"])
         self.assertEqual(person["maskedPhone"], "+91 XXXXX XX210")
         self.assertEqual(person["area"], "Old Delhi")
         self.assertEqual(person["status"], "active")

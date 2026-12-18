@@ -46,6 +46,9 @@ Resources:
         'GET /people':
           ThrottlingBurstLimit: 10
           ThrottlingRateLimit: 5
+        'PATCH /people/{personId}':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
         'POST /alerts/send':
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
@@ -168,6 +171,36 @@ Resources:
             ApiId: !Ref AasraApi
             Path: /people
             Method: GET
+
+  UpdatePersonFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/update_person/
+      Handler: app.lambda_handler
+      Description: Staff endpoint for arrived (staying here), left, and permanent opt_out transitions
+      Environment:
+        Variables:
+          PEOPLE_TABLE: !Ref PeopleTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+                - dynamodb:UpdateItem
+              Resource: !GetAtt PeopleTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !GetAtt SheltersTable.Arn
+      Events:
+        UpdatePerson:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /people/{personId}
+            Method: PATCH
 
   SendAlertsFunction:
     Type: AWS::Serverless::Function

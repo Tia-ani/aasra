@@ -1,0 +1,1 @@
+# boto3 and botocore are included in the AWS Lambda Python 3.12 runtime

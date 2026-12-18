@@ -27,6 +27,9 @@
   const outboxStatusEl = document.getElementById("outbox-status");
   const outboxListEl = document.getElementById("outbox-list");
 
+  let loadedShelters = [];
+  let loadedPeople = [];
+
   function getPasscode() {
     return sessionStorage.getItem(PASSCODE_KEY) || "";
   }
@@ -307,7 +310,84 @@
     }
   }
 
+  function statusBadgeClass(status) {
+    if (status === "active") return "tag tag-ok";
+    if (status === "sheltered") return "tag tag-sheltered";
+    if (status === "opted_out") return "tag tag-opted-out";
+    return "tag";
+  }
+
+  function findShelterName(shelterId) {
+    if (!shelterId) return "Unknown shelter";
+    const match = loadedShelters.find((s) => s.shelterId === shelterId);
+    return match ? match.name : shelterId;
+  }
+
+  async function updatePersonStatus(person, payload, feedbackEl, buttons) {
+    if (!apiBase) {
+      feedbackEl.textContent = "Set API_BASE_URL in frontend/config.js to update via AWS.";
+      feedbackEl.className = "card-feedback error";
+      return;
+    }
+    if (!person.personId) {
+      feedbackEl.textContent = "Missing personId — run the backfill script first.";
+      feedbackEl.className = "card-feedback error";
+      return;
+    }
+
+    const passcode = getPasscode() || passcodeInput.value;
+    if (!passcode) {
+      feedbackEl.textContent = "Enter the staff passcode above first.";
+      feedbackEl.className = "card-feedback error";
+      return;
+    }
+    if (!getPasscode() && passcodeInput.value) {
+      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
+      passcodeInput.value = "";
+      updatePasscodeUI();
+    }
+
+    buttons.forEach((b) => {
+      b.disabled = true;
+    });
+    feedbackEl.textContent = "Updating…";
+    feedbackEl.className = "card-feedback";
+
+    try {
+      const res = await fetch(`${apiBase}/people/${encodeURIComponent(person.personId)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Passcode": passcode,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 401) {
+        feedbackEl.textContent = "Unauthorized — check your staff passcode.";
+        feedbackEl.className = "card-feedback error";
+        return;
+      }
+      if (!res.ok) {
+        feedbackEl.textContent = data.error || `Update failed (HTTP ${res.status}).`;
+        feedbackEl.className = "card-feedback error";
+        return;
+      }
+
+      await Promise.all([loadShelters(), loadPeople()]);
+    } catch (err) {
+      feedbackEl.textContent = `Network error (${err.message}).`;
+      feedbackEl.className = "card-feedback error";
+    } finally {
+      buttons.forEach((b) => {
+        b.disabled = false;
+      });
+    }
+  }
+
   function renderPeople(people) {
+    loadedPeople = people;
     peopleListEl.innerHTML = "";
     if (!people.length) {
       peopleStatusEl.textContent = "No registered test numbers yet.";
@@ -321,6 +401,9 @@
     people.forEach((person) => {
       const card = document.createElement("article");
       card.className = "person-card";
+
+      const topRow = document.createElement("div");
+      topRow.className = "person-top";
 
       const left = document.createElement("div");
       const phone = document.createElement("strong");
@@ -336,7 +419,7 @@
       meta.appendChild(areaTag);
 
       const statusTag = document.createElement("span");
-      statusTag.className = person.status === "active" ? "tag tag-ok" : "tag";
+      statusTag.className = statusBadgeClass(person.status);
       statusTag.textContent = person.status || "active";
       meta.appendChild(statusTag);
 
@@ -349,8 +432,110 @@
         ? `Consent ${formatUpdatedAt(person.consentAt).replace(/^Updated /, "")}`
         : "";
 
-      card.appendChild(left);
-      card.appendChild(consent);
+      topRow.appendChild(left);
+      topRow.appendChild(consent);
+      card.appendChild(topRow);
+
+      const feedback = document.createElement("p");
+      feedback.className = "card-feedback";
+      feedback.setAttribute("aria-live", "polite");
+
+      const actionsRow = document.createElement("div");
+      actionsRow.className = "person-actions";
+
+      if (person.status === "active") {
+        const shelterSelect = document.createElement("select");
+        shelterSelect.className = "shelter-select";
+        shelterSelect.setAttribute("aria-label", `Select shelter for ${person.maskedPhone}`);
+
+        const sortedShelters = [...loadedShelters].sort((a, b) => {
+          const aMatch = a.area === person.area ? 0 : 1;
+          const bMatch = b.area === person.area ? 0 : 1;
+          if (aMatch !== bMatch) return aMatch - bMatch;
+          return Number(b.freeBeds || 0) - Number(a.freeBeds || 0);
+        });
+
+        sortedShelters.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.shelterId;
+          opt.textContent = `${s.name} (${s.freeBeds} free)`;
+          shelterSelect.appendChild(opt);
+        });
+
+        const stayingBtn = document.createElement("button");
+        stayingBtn.type = "button";
+        stayingBtn.className = "btn-primary";
+        stayingBtn.textContent = "Staying here";
+
+        const optOutBtn = document.createElement("button");
+        optOutBtn.type = "button";
+        optOutBtn.className = "btn-danger";
+        optOutBtn.textContent = "Opt out";
+
+        stayingBtn.addEventListener("click", () => {
+          if (!shelterSelect.value) {
+            feedback.textContent = "Select a shelter first.";
+            feedback.className = "card-feedback error";
+            return;
+          }
+          updatePersonStatus(
+            person,
+            { action: "arrived", shelterId: shelterSelect.value },
+            feedback,
+            [stayingBtn, optOutBtn]
+          );
+        });
+
+        optOutBtn.addEventListener("click", () => {
+          const confirmed = window.confirm(
+            `Permanently opt out ${person.maskedPhone}? Alerts will stop permanently and cannot be resumed.`
+          );
+          if (!confirmed) return;
+          updatePersonStatus(person, { action: "opt_out" }, feedback, [stayingBtn, optOutBtn]);
+        });
+
+        actionsRow.appendChild(shelterSelect);
+        actionsRow.appendChild(stayingBtn);
+        actionsRow.appendChild(optOutBtn);
+      } else if (person.status === "sheltered") {
+        const stayingLabel = document.createElement("span");
+        stayingLabel.className = "staying-label";
+        stayingLabel.textContent = `Staying at ${findShelterName(person.shelterId)}`;
+
+        const leftBtn = document.createElement("button");
+        leftBtn.type = "button";
+        leftBtn.className = "btn-secondary";
+        leftBtn.textContent = "Left";
+
+        const optOutBtn = document.createElement("button");
+        optOutBtn.type = "button";
+        optOutBtn.className = "btn-danger";
+        optOutBtn.textContent = "Opt out";
+
+        leftBtn.addEventListener("click", () => {
+          updatePersonStatus(person, { action: "left" }, feedback, [leftBtn, optOutBtn]);
+        });
+
+        optOutBtn.addEventListener("click", () => {
+          const confirmed = window.confirm(
+            `Permanently opt out ${person.maskedPhone}? Alerts will stop permanently and cannot be resumed.`
+          );
+          if (!confirmed) return;
+          updatePersonStatus(person, { action: "opt_out" }, feedback, [leftBtn, optOutBtn]);
+        });
+
+        actionsRow.appendChild(stayingLabel);
+        actionsRow.appendChild(leftBtn);
+        actionsRow.appendChild(optOutBtn);
+      } else if (person.status === "opted_out") {
+        const note = document.createElement("span");
+        note.className = "updated-at";
+        note.textContent = "Permanently opted out — no alerts will be generated.";
+        actionsRow.appendChild(note);
+      }
+
+      card.appendChild(actionsRow);
+      card.appendChild(feedback);
       peopleListEl.appendChild(card);
     });
   }
@@ -628,8 +813,12 @@
       const data = await res.json();
       const shelters = Array.isArray(data.shelters) ? data.shelters : [];
       shelters.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      loadedShelters = shelters;
       populateAreaOptions(shelters);
       renderShelters(shelters);
+      if (loadedPeople.length) {
+        renderPeople(loadedPeople);
+      }
     } catch (err) {
       setStatus(`Could not load shelters (${err.message}).`, true);
     }

@@ -510,12 +510,73 @@ body {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.person-top {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.person-actions {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid #eff2f6;
+}
+
+.shelter-select {
+  flex: 1 1 200px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  background: #ffffff;
+}
+
+.staying-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--navy);
+  flex: 1 1 180px;
+}
+
+.btn-danger {
+  background: var(--red-bg);
+  color: var(--red-text);
+  border: 1px solid #f5c2c0;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger:hover {
+  background: #fbd5d5;
+}
+
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tag-sheltered {
+  background: #e6f0ff;
+  color: #1d4ed8;
+}
+
+.tag-opted-out {
+  background: var(--red-bg);
+  color: var(--red-text);
 }
 
 .masked-phone {

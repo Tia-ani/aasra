@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import re
+import uuid
 from datetime import datetime, timezone
 
 import boto3
@@ -71,6 +72,7 @@ def mask_phone(phone: str) -> str:
 
 def _to_public_person(item: dict) -> dict:
     return {
+        "personId": item.get("personId"),
         "maskedPhone": mask_phone(item.get("phone", "")),
         "area": item.get("area"),
         "status": item.get("status"),
@@ -151,6 +153,7 @@ def _handle_register(event: dict, people_table, shelters_table) -> dict:
     now_iso = datetime.now(timezone.utc).isoformat()
     item = {
         "phone": normalized_phone,
+        "personId": str(uuid.uuid4()),
         "area": area,
         "status": "active",
         "shelterId": None,
