@@ -37,6 +37,7 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 
 - [x] Shelter list
 - [x] Staff screen to update free beds
+- [x] Staff registration of people with consent (masked phone numbers)
 - [ ] Simulated SMS alerts (on-screen outbox) for available beds
 - [ ] "Staying here" toggle and staff opt-out button
 - [ ] Photo and location report, taken with the camera
