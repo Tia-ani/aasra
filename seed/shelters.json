@@ -1,0 +1,60 @@
+{
+  "_note": "Shelter names, NS codes, areas, capacities, and coordinates are from public DUSIB listings (18 Dec 2026). freeBeds values are SIMULATED for prototype demo use only — not live occupancy data.",
+  "shelters": [
+    {
+      "shelterId": "ns-007",
+      "nsCode": "007",
+      "name": "Lahori Gate",
+      "area": "Old Delhi",
+      "address": "Lahori Gate, Delhi",
+      "lat": 28.65771,
+      "lng": 77.2181,
+      "capacity": 350,
+      "freeBeds": 8
+    },
+    {
+      "shelterId": "ns-011",
+      "nsCode": "011",
+      "name": "Fatehpuri Old Delhi Railway Station",
+      "area": "Old Delhi",
+      "address": "Fatehpuri Old Delhi Railway Station, Delhi",
+      "lat": 28.66077,
+      "lng": 77.22433,
+      "capacity": 450,
+      "freeBeds": 12
+    },
+    {
+      "shelterId": "ns-022",
+      "nsCode": "022",
+      "name": "Phool Mandi Building, Mori Gate",
+      "area": "Old Delhi",
+      "address": "Phool Mandi Building, Mori Gate, Delhi",
+      "lat": 28.663632,
+      "lng": 77.219215,
+      "capacity": 250,
+      "freeBeds": 5
+    },
+    {
+      "shelterId": "ns-025",
+      "nsCode": "025",
+      "name": "At Property No.1546-51/VIII (Gali Borian), Ajmere Gate",
+      "area": "Old Delhi",
+      "address": "At Property No.1546-51/VIII (Gali Borian), Ajmere Gate, Delhi",
+      "lat": 28.64153,
+      "lng": 77.23611,
+      "capacity": 120,
+      "freeBeds": 20
+    },
+    {
+      "shelterId": "ns-013",
+      "nsCode": "013",
+      "name": "Prop. NO. 10615, Jhandewalan Road",
+      "area": "Karol Bagh",
+      "address": "Prop. NO. 10615, Jhandewalan Road, Delhi",
+      "lat": 28.65129706,
+      "lng": 77.21088028,
+      "capacity": 90,
+      "freeBeds": 3
+    }
+  ]
+}

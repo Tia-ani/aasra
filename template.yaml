@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Aasra - Delhi winter shelter bed availability prototype (ap-southeast-2)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+    Architectures:
+      - arm64
+
+Resources:
+  AasraApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - X-Staff-Passcode
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  SheltersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: shelterId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: shelterId
+          KeyType: HASH
+
+  GetSheltersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/shelters/
+      Handler: app.lambda_handler
+      Description: Public read-only endpoint returning Delhi shelter list and simulated free beds
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SheltersTable
+      Events:
+        GetShelters:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /shelters
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for the Aasra HTTP API
+    Value: !Sub "https://${AasraApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  SheltersTableName:
+    Description: DynamoDB table name for shelters
+    Value: !Ref SheltersTable

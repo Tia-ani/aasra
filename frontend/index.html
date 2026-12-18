@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aasra · Delhi Winter Shelters</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="prototype-banner" role="banner">
+    <strong>Prototype. For real help call <a href="tel:14461">14461</a>.</strong>
+    <span>Not connected to DUSIB or rescue teams. Medical emergency: <a href="tel:112">112</a>.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <img src="logo.png" alt="Aasra logo" class="logo" width="48" height="48" />
+      <div>
+        <h1>Aasra · आसरा</h1>
+        <p class="tagline">Warm bed, one message away</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="notice-card" aria-label="Data notice">
+      <p>
+        <strong>Simulated bed counts:</strong> Shelter names, locations, and capacities are from public
+        DUSIB listings. Free-bed numbers shown here are <strong>simulated</strong> for this prototype.
+      </p>
+      <p id="data-source" class="data-source"></p>
+    </section>
+
+    <section class="controls" aria-label="Filter shelters by area">
+      <div class="controls-header">
+        <h2>Delhi Winter Shelters</h2>
+        <button id="refresh-btn" class="btn-secondary" type="button">Refresh</button>
+      </div>
+      <div id="area-filters" class="filter-pills" role="group" aria-label="Area filter"></div>
+    </section>
+
+    <section id="status-message" class="status-message" aria-live="polite"></section>
+    <section id="shelter-list" class="shelter-list" aria-label="Shelter list"></section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Aasra prototype · Winter Hacks 2026 · For real help in Delhi call <a href="tel:14461">14461</a>.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
