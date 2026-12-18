@@ -11,6 +11,16 @@
   const statusEl = document.getElementById("status-message");
   const listEl = document.getElementById("staff-shelter-list");
 
+  const registerForm = document.getElementById("register-form");
+  const regPhoneInput = document.getElementById("reg-phone");
+  const regAreaSelect = document.getElementById("reg-area");
+  const regConsentInput = document.getElementById("reg-consent");
+  const regSubmitBtn = document.getElementById("reg-submit-btn");
+  const regFeedback = document.getElementById("reg-feedback");
+  const refreshPeopleBtn = document.getElementById("refresh-people-btn");
+  const peopleStatusEl = document.getElementById("people-status");
+  const peopleListEl = document.getElementById("people-list");
+
   function getPasscode() {
     return sessionStorage.getItem(PASSCODE_KEY) || "";
   }
@@ -33,12 +43,16 @@
     sessionStorage.setItem(PASSCODE_KEY, val);
     passcodeInput.value = "";
     updatePasscodeUI();
+    loadPeople();
   });
 
   clearPasscodeBtn.addEventListener("click", () => {
     sessionStorage.removeItem(PASSCODE_KEY);
     passcodeInput.value = "";
     updatePasscodeUI();
+    peopleListEl.innerHTML = "";
+    peopleStatusEl.textContent = "Enter the staff passcode above to view registered people.";
+    peopleStatusEl.className = "status-message";
   });
 
   function setStatus(message, isError = false) {
@@ -260,6 +274,192 @@
     });
   }
 
+  function populateAreaOptions(shelters) {
+    const areas = [...new Set(shelters.map((s) => s.area).filter(Boolean))].sort();
+    const prev = regAreaSelect.value;
+    regAreaSelect.innerHTML = "";
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = areas.length ? "Select area" : "No areas available";
+    regAreaSelect.appendChild(placeholder);
+
+    areas.forEach((area) => {
+      const opt = document.createElement("option");
+      opt.value = area;
+      opt.textContent = area;
+      regAreaSelect.appendChild(opt);
+    });
+
+    if (prev && areas.includes(prev)) {
+      regAreaSelect.value = prev;
+    }
+  }
+
+  function renderPeople(people) {
+    peopleListEl.innerHTML = "";
+    if (!people.length) {
+      peopleStatusEl.textContent = "No registered test numbers yet.";
+      peopleStatusEl.className = "status-message";
+      return;
+    }
+
+    peopleStatusEl.textContent = `Showing ${people.length} registered ${people.length === 1 ? "person" : "people"} (masked).`;
+    peopleStatusEl.className = "status-message";
+
+    people.forEach((person) => {
+      const card = document.createElement("article");
+      card.className = "person-card";
+
+      const left = document.createElement("div");
+      const phone = document.createElement("strong");
+      phone.className = "masked-phone";
+      phone.textContent = person.maskedPhone;
+
+      const meta = document.createElement("div");
+      meta.className = "meta-row";
+
+      const areaTag = document.createElement("span");
+      areaTag.className = "tag";
+      areaTag.textContent = person.area || "Unknown area";
+      meta.appendChild(areaTag);
+
+      const statusTag = document.createElement("span");
+      statusTag.className = person.status === "active" ? "tag tag-ok" : "tag";
+      statusTag.textContent = person.status || "active";
+      meta.appendChild(statusTag);
+
+      left.appendChild(phone);
+      left.appendChild(meta);
+
+      const consent = document.createElement("span");
+      consent.className = "updated-at";
+      consent.textContent = person.consentAt
+        ? `Consent ${formatUpdatedAt(person.consentAt).replace(/^Updated /, "")}`
+        : "";
+
+      card.appendChild(left);
+      card.appendChild(consent);
+      peopleListEl.appendChild(card);
+    });
+  }
+
+  async function loadPeople() {
+    if (!apiBase) {
+      peopleStatusEl.textContent = "Set API_BASE_URL in frontend/config.js to load registered people.";
+      peopleStatusEl.className = "status-message";
+      return;
+    }
+    const passcode = getPasscode();
+    if (!passcode) {
+      peopleListEl.innerHTML = "";
+      peopleStatusEl.textContent = "Enter the staff passcode above to view registered people.";
+      peopleStatusEl.className = "status-message";
+      return;
+    }
+
+    peopleStatusEl.textContent = "Loading registered people…";
+    peopleStatusEl.className = "status-message";
+
+    try {
+      const res = await fetch(`${apiBase}/people`, {
+        headers: { "X-Staff-Passcode": passcode },
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        peopleListEl.innerHTML = "";
+        peopleStatusEl.textContent = "Unauthorized — check your staff passcode.";
+        peopleStatusEl.className = "status-message error";
+        return;
+      }
+      if (!res.ok) {
+        peopleStatusEl.textContent = data.error || `Could not load people (HTTP ${res.status}).`;
+        peopleStatusEl.className = "status-message error";
+        return;
+      }
+      renderPeople(Array.isArray(data.people) ? data.people : []);
+    } catch (err) {
+      peopleStatusEl.textContent = `Network error (${err.message}).`;
+      peopleStatusEl.className = "status-message error";
+    }
+  }
+
+  registerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!apiBase) {
+      regFeedback.textContent = "Set API_BASE_URL in frontend/config.js to register via AWS.";
+      regFeedback.className = "card-feedback error";
+      return;
+    }
+
+    const passcode = getPasscode() || passcodeInput.value;
+    if (!passcode) {
+      regFeedback.textContent = "Enter the staff passcode above first.";
+      regFeedback.className = "card-feedback error";
+      return;
+    }
+    if (!getPasscode() && passcodeInput.value) {
+      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
+      passcodeInput.value = "";
+      updatePasscodeUI();
+    }
+
+    if (!regConsentInput.checked) {
+      regFeedback.textContent = "Consent must be ticked before registering.";
+      regFeedback.className = "card-feedback error";
+      return;
+    }
+
+    regSubmitBtn.disabled = true;
+    regFeedback.textContent = "Registering…";
+    regFeedback.className = "card-feedback";
+
+    try {
+      const res = await fetch(`${apiBase}/people`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Passcode": passcode,
+        },
+        body: JSON.stringify({
+          phone: regPhoneInput.value.trim(),
+          area: regAreaSelect.value,
+          consent: regConsentInput.checked,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 401) {
+        regFeedback.textContent = "Unauthorized — check your staff passcode.";
+        regFeedback.className = "card-feedback error";
+        return;
+      }
+      if (res.status === 409) {
+        regFeedback.textContent = data.error || "This phone number is already registered.";
+        regFeedback.className = "card-feedback error";
+        return;
+      }
+      if (!res.ok) {
+        regFeedback.textContent = data.error || `Registration failed (HTTP ${res.status}).`;
+        regFeedback.className = "card-feedback error";
+        return;
+      }
+
+      const person = data.person || {};
+      regFeedback.textContent = `Registered ${person.maskedPhone || "test number"} (${person.area || ""}).`;
+      regFeedback.className = "card-feedback success";
+      regPhoneInput.value = "";
+      regConsentInput.checked = false;
+      loadPeople();
+    } catch (err) {
+      regFeedback.textContent = `Network error (${err.message}).`;
+      regFeedback.className = "card-feedback error";
+    } finally {
+      regSubmitBtn.disabled = false;
+    }
+  });
+
   async function loadShelters() {
     setStatus("Loading shelters…");
     listEl.innerHTML = "";
@@ -270,6 +470,7 @@
       const data = await res.json();
       const shelters = Array.isArray(data.shelters) ? data.shelters : [];
       shelters.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      populateAreaOptions(shelters);
       renderShelters(shelters);
     } catch (err) {
       setStatus(`Could not load shelters (${err.message}).`, true);
@@ -278,5 +479,7 @@
 
   updatePasscodeUI();
   refreshBtn.addEventListener("click", loadShelters);
+  refreshPeopleBtn.addEventListener("click", loadPeople);
   loadShelters();
+  loadPeople();
 })();

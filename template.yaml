@@ -40,6 +40,12 @@ Resources:
         'PATCH /shelters/{id}':
           ThrottlingBurstLimit: 10
           ThrottlingRateLimit: 5
+        'POST /people':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
+        'GET /people':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
 
   SheltersTable:
     Type: AWS::DynamoDB::Table
@@ -50,6 +56,17 @@ Resources:
           AttributeType: S
       KeySchema:
         - AttributeName: shelterId
+          KeyType: HASH
+
+  PeopleTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: phone
+          AttributeType: S
+      KeySchema:
+        - AttributeName: phone
           KeyType: HASH
 
   GetSheltersFunction:
@@ -96,6 +113,42 @@ Resources:
             Path: /shelters/{id}
             Method: PATCH
 
+  PeopleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/people/
+      Handler: app.lambda_handler
+      Description: Staff endpoints to register people with consent and list masked registrations
+      Environment:
+        Variables:
+          PEOPLE_TABLE: !Ref PeopleTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:Scan
+              Resource: !GetAtt PeopleTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+              Resource: !GetAtt SheltersTable.Arn
+      Events:
+        RegisterPerson:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /people
+            Method: POST
+        ListPeople:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /people
+            Method: GET
+
 Outputs:
   ApiUrl:
     Description: Base URL for the Aasra HTTP API
@@ -103,3 +156,6 @@ Outputs:
   SheltersTableName:
     Description: DynamoDB table name for shelters
     Value: !Ref SheltersTable
+  PeopleTableName:
+    Description: DynamoDB table name for registered people
+    Value: !Ref PeopleTable
