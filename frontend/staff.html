@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aasra · Staff Bed Updates</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="prototype-banner" role="banner">
+    <strong>Prototype. For real help call <a href="tel:14461">14461</a>.</strong>
+    <span>Not connected to DUSIB or rescue teams. Medical emergency: <a href="tel:112">112</a>.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="logo.png" alt="Aasra logo" class="logo" width="48" height="48" />
+        <div>
+          <h1>Aasra · आसरा</h1>
+          <p class="tagline">Staff screen · Update simulated free beds</p>
+        </div>
+      </div>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html" class="nav-link">Shelters</a>
+        <a href="staff.html" class="nav-link active" aria-current="page">Staff</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="notice-card" aria-label="Data notice">
+      <p>
+        <strong>Simulated bed counts:</strong> Changes here update the prototype database only.
+        Capacities are from public DUSIB listings; free-bed counts are <strong>simulated</strong>.
+      </p>
+    </section>
+
+    <section class="passcode-card" aria-label="Staff passcode">
+      <div class="passcode-header">
+        <h2>Staff passcode</h2>
+        <span id="passcode-state" class="tag">Not entered</span>
+      </div>
+      <p class="helper-text">
+        Shared prototype passcode. Stored in <code>sessionStorage</code> for this tab only and cleared when you close the tab.
+      </p>
+      <form id="passcode-form" class="passcode-row" autocomplete="off">
+        <input
+          id="passcode-input"
+          type="password"
+          placeholder="Enter staff passcode"
+          aria-label="Staff passcode"
+          required
+        />
+        <button type="submit" class="btn-primary">Use passcode</button>
+        <button id="clear-passcode-btn" type="button" class="btn-secondary">Clear</button>
+      </form>
+    </section>
+
+    <section class="controls" aria-label="Shelter bed updates">
+      <div class="controls-header">
+        <h2>Update Free Beds (Simulated)</h2>
+        <button id="refresh-btn" class="btn-secondary" type="button">Refresh</button>
+      </div>
+    </section>
+
+    <section id="status-message" class="status-message" aria-live="polite"></section>
+    <section id="staff-shelter-list" class="shelter-list" aria-label="Staff shelter controls"></section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Aasra prototype · Winter Hacks 2026 · For real help in Delhi call <a href="tel:14461">14461</a>.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="staff.js"></script>
+</body>
+</html>

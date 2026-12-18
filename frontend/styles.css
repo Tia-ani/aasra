@@ -55,7 +55,37 @@ body {
   margin: 0 auto;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
   gap: 0.85rem;
+}
+
+.site-nav {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: var(--navy);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.nav-link.active {
+  background: var(--navy);
+  color: #ffffff;
+  border-color: var(--navy);
 }
 
 .logo {
@@ -292,4 +322,127 @@ body {
 .site-footer a {
   color: var(--navy);
   font-weight: 600;
+}
+
+/* Staff screen */
+.passcode-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.passcode-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.passcode-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--navy);
+}
+
+.helper-text {
+  margin: 0.35rem 0 0.75rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.passcode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.passcode-row input {
+  flex: 1 1 180px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.btn-primary {
+  background: var(--navy);
+  color: #ffffff;
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  opacity: 0.92;
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tag-ok {
+  background: var(--green-bg);
+  color: var(--green-text);
+}
+
+.bed-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.35rem;
+}
+
+.btn-step {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--navy);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-step:hover {
+  background: #e6eaf2;
+}
+
+.bed-input {
+  width: 86px;
+  height: 40px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.card-feedback {
+  margin: 0;
+  font-size: 0.85rem;
+  min-height: 1.1em;
+}
+
+.card-feedback.success {
+  color: var(--green-text);
+  font-weight: 600;
+}
+
+.card-feedback.error {
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.updated-at {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
 }

@@ -35,7 +35,7 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 
 ## Features
 
-- [ ] Shelter list
+- [x] Shelter list
 - [ ] Staff screen to update free beds
 - [ ] Simulated SMS alerts (on-screen outbox) for available beds
 - [ ] "Staying here" toggle and staff opt-out button

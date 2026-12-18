@@ -2,6 +2,13 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Aasra - Delhi winter shelter bed availability prototype (ap-southeast-2)
 
+Parameters:
+  StaffPasscode:
+    Type: String
+    NoEcho: true
+    MinLength: 6
+    Description: Shared staff passcode for prototype write endpoints (never commit the real value)
+
 Globals:
   Function:
     Runtime: python3.12
@@ -29,6 +36,10 @@ Resources:
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
+      RouteSettings:
+        'PATCH /shelters/{id}':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
 
   SheltersTable:
     Type: AWS::DynamoDB::Table
@@ -60,6 +71,30 @@ Resources:
             ApiId: !Ref AasraApi
             Path: /shelters
             Method: GET
+
+  UpdateShelterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/update_shelter/
+      Handler: app.lambda_handler
+      Description: Staff endpoint to update simulated freeBeds for a shelter
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !GetAtt SheltersTable.Arn
+      Events:
+        UpdateShelter:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /shelters/{id}
+            Method: PATCH
 
 Outputs:
   ApiUrl:
