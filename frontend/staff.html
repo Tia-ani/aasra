@@ -107,8 +107,15 @@
     <section class="section-divider" aria-label="Registered people">
       <div class="controls-header">
         <h2>Registered People (Masked)</h2>
-        <button id="refresh-people-btn" class="btn-secondary" type="button">Refresh</button>
+        <div class="header-actions">
+          <button id="morning-reset-btn" class="btn-secondary" type="button">Run morning reset (demo)</button>
+          <button id="refresh-people-btn" class="btn-secondary" type="button">Refresh</button>
+        </div>
       </div>
+      <p class="helper-text">
+        Beds are released each morning; staff can mark someone as staying again.
+      </p>
+      <p id="morning-reset-feedback" class="card-feedback" aria-live="polite"></p>
       <p id="people-status" class="status-message" aria-live="polite"></p>
       <div id="people-list" class="shelter-list"></div>
     </section>

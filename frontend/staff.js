@@ -18,6 +18,8 @@
   const regSubmitBtn = document.getElementById("reg-submit-btn");
   const regFeedback = document.getElementById("reg-feedback");
   const refreshPeopleBtn = document.getElementById("refresh-people-btn");
+  const morningResetBtn = document.getElementById("morning-reset-btn");
+  const morningResetFeedback = document.getElementById("morning-reset-feedback");
   const peopleStatusEl = document.getElementById("people-status");
   const peopleListEl = document.getElementById("people-list");
 
@@ -65,6 +67,7 @@
     peopleStatusEl.className = "status-message";
     outboxListEl.innerHTML = "";
     sendAlertsFeedback.textContent = "";
+    morningResetFeedback.textContent = "";
     outboxStatusEl.textContent = "Enter the staff passcode above to view the simulated SMS outbox.";
     outboxStatusEl.className = "status-message";
   });
@@ -823,6 +826,64 @@
       setStatus(`Could not load shelters (${err.message}).`, true);
     }
   }
+
+  morningResetBtn.addEventListener("click", async () => {
+    if (!apiBase) {
+      morningResetFeedback.textContent = "Set API_BASE_URL in frontend/config.js to run reset via AWS.";
+      morningResetFeedback.className = "card-feedback error";
+      return;
+    }
+
+    const passcode = getPasscode() || passcodeInput.value;
+    if (!passcode) {
+      morningResetFeedback.textContent = "Enter the staff passcode above first.";
+      morningResetFeedback.className = "card-feedback error";
+      return;
+    }
+    if (!getPasscode() && passcodeInput.value) {
+      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
+      passcodeInput.value = "";
+      updatePasscodeUI();
+    }
+
+    morningResetBtn.disabled = true;
+    morningResetFeedback.textContent = "Running morning reset…";
+    morningResetFeedback.className = "card-feedback";
+
+    try {
+      const res = await fetch(`${apiBase}/reset/morning`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Passcode": passcode,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        morningResetFeedback.textContent = "Unauthorized — check your staff passcode.";
+        morningResetFeedback.className = "card-feedback error";
+        return;
+      }
+      if (!res.ok) {
+        morningResetFeedback.textContent = data.error || `Reset failed (HTTP ${res.status}).`;
+        morningResetFeedback.className = "card-feedback error";
+        return;
+      }
+
+      const resetCount = Number(data.reset ?? 0);
+      const bedsRestored = Number(data.bedsRestored ?? 0);
+      morningResetFeedback.textContent = `Morning reset complete: ${resetCount} ${
+        resetCount === 1 ? "person" : "people"
+      } reset to active (${bedsRestored} ${bedsRestored === 1 ? "bed" : "beds"} restored).`;
+      morningResetFeedback.className = "card-feedback success";
+      await Promise.all([loadShelters(), loadPeople()]);
+    } catch (err) {
+      morningResetFeedback.textContent = `Network error (${err.message}).`;
+      morningResetFeedback.className = "card-feedback error";
+    } finally {
+      morningResetBtn.disabled = false;
+    }
+  });
 
   updatePasscodeUI();
   refreshBtn.addEventListener("click", loadShelters);

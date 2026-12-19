@@ -55,6 +55,9 @@ Resources:
         'GET /outbox':
           ThrottlingBurstLimit: 10
           ThrottlingRateLimit: 5
+        'POST /reset/morning':
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
 
   SheltersTable:
     Type: AWS::DynamoDB::Table
@@ -263,6 +266,42 @@ Resources:
             ApiId: !Ref AasraApi
             Path: /outbox
             Method: GET
+
+  MorningResetFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/morning_reset/
+      Handler: app.lambda_handler
+      Description: Releases sheltered beds each morning at 11:00 AM IST (05:30 UTC) and via demo endpoint
+      Environment:
+        Variables:
+          PEOPLE_TABLE: !Ref PeopleTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+                - dynamodb:UpdateItem
+              Resource: !GetAtt PeopleTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !GetAtt SheltersTable.Arn
+      Events:
+        DailyMorningReset:
+          Type: Schedule
+          Properties:
+            Schedule: 'cron(30 5 * * ? *)'
+            Description: Daily morning bed reset at 11:00 AM IST (05:30 UTC)
+            Enabled: true
+        ManualMorningReset:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /reset/morning
+            Method: POST
 
 Outputs:
   ApiUrl:
