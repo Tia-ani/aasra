@@ -50,17 +50,37 @@ body {
   border: 0;
 }
 
+/* Shared page container: identical width & padding on every page */
+.page {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
 /* Prototype banner */
 .prototype-banner {
   background: var(--navy);
   color: #ffffff;
-  padding: 0.65rem 1rem;
-  text-align: center;
-  font-size: 0.9rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+  font-size: 0.88rem;
+}
+
+.banner-inner {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.35rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
 }
 
 .prototype-banner a {
@@ -72,25 +92,16 @@ body {
 .site-header {
   background: var(--card);
   border-bottom: 1px solid var(--border);
-  padding: 0.85rem 1rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
 }
 
 .header-inner {
-  max-width: 780px;
-  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-
-.header-inner-wide {
-  max-width: 1100px;
-}
-
-.header-inner-narrow {
-  max-width: 640px;
 }
 
 .brand {
@@ -188,28 +199,105 @@ body {
   background: #f0faf3;
 }
 
-/* Containers */
-.container {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 1rem;
+/* Main content spacing */
+.main-content {
+  padding-top: 1.25rem;
+  padding-bottom: 1.5rem;
 }
 
-.container-wide {
-  max-width: 1100px;
+/* Two-column desktop layouts (900px+) */
+.shelters-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
 }
 
-.container-narrow {
-  max-width: 640px;
+@media (min-width: 900px) {
+  .shelters-layout {
+    grid-template-columns: minmax(380px, 1.05fr) minmax(360px, 1fr);
+    gap: 1.5rem;
+  }
+
+  .shelters-map-col {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .shelters-map-col .shelter-map {
+    height: 400px;
+  }
+}
+
+.report-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .report-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+    gap: 1.5rem;
+  }
+}
+
+.report-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.aside-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.05rem 1.15rem;
+}
+
+.aside-card h2 {
+  margin: 0 0 0.55rem;
+  font-size: 1.02rem;
+  color: var(--navy);
+}
+
+.aside-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.aside-card p + p {
+  margin-top: 0.5rem;
+}
+
+.aside-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+}
+
+.emergency-card {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+
+.emergency-card a {
+  color: var(--navy);
+  font-weight: 700;
 }
 
 /* Notices & Info Strips */
 .notice-card {
   background: var(--amber-soft);
   border: 1px solid var(--amber-border);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 0.75rem 1rem;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   margin-bottom: 1rem;
   color: var(--text);
 }
@@ -226,14 +314,14 @@ body {
 .how-it-works {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
-  margin-bottom: 1rem;
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.25rem;
 }
 
 .how-it-works h2 {
-  margin: 0 0 0.45rem;
-  font-size: 0.98rem;
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
   color: var(--navy);
 }
 
@@ -241,9 +329,15 @@ body {
   margin: 0;
   padding-left: 1.25rem;
   font-size: 0.88rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+@media (min-width: 900px) {
+  .how-steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
 }
 
 .how-steps a {
@@ -1270,10 +1364,16 @@ body {
 
 /* Footer */
 .site-footer {
-  text-align: center;
-  padding: 1.5rem 1rem 2rem;
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
   font-size: 0.84rem;
   color: var(--muted);
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 1rem;
+}
+
+.site-footer p {
+  margin: 0;
 }
 
 .site-footer a {

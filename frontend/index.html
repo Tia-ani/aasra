@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aasra · Delhi Winter Shelters</title>
+  <title>Aasra - Delhi Winter Shelters</title>
   <link
     rel="stylesheet"
     href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
@@ -14,28 +14,32 @@
 </head>
 <body>
   <div class="prototype-banner" role="banner">
-    <strong>Prototype. For real help call <a href="tel:14461">14461</a>.</strong>
-    <span>Not connected to DUSIB or rescue teams. Medical emergency: <a href="tel:112">112</a>.</span>
+    <div class="page banner-inner">
+      <strong>Prototype. For real help call <a href="tel:14461">14461</a>.</strong>
+      <span>Not connected to DUSIB or rescue teams. Medical emergency: <a href="tel:112">112</a>.</span>
+    </div>
   </div>
 
   <header class="site-header">
-    <div class="header-inner">
+    <div class="page header-inner">
       <div class="brand">
-        <img src="logo.png" alt="Aasra logo" class="logo" width="48" height="48" />
+        <img src="logo.png" alt="Aasra logo" class="logo" width="44" height="44" />
         <div>
           <h1>Aasra · आसरा</h1>
           <p class="tagline">Warm bed, one message away</p>
         </div>
       </div>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="index.html" class="nav-link active" aria-current="page">Shelters</a>
-        <a href="report.html" class="nav-link">Report</a>
-        <a href="staff.html" class="nav-link">Staff</a>
-      </nav>
+      <div class="header-right">
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html" class="nav-link active" aria-current="page">Shelters</a>
+          <a href="report.html" class="nav-link">Report</a>
+          <a href="staff.html" class="nav-link">Staff</a>
+        </nav>
+      </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="page main-content">
     <section class="notice-card" aria-label="Data notice">
       <p>
         Shelter names and capacities are from public DUSIB listings; <strong>free-bed counts are simulated</strong>.
@@ -51,30 +55,35 @@
       </ol>
     </section>
 
-    <section class="controls" aria-label="Filter shelters by area">
-      <div class="controls-header">
-        <h2>Delhi Winter Shelters</h2>
-        <button id="refresh-btn" class="btn-secondary" type="button">Refresh</button>
+    <div class="shelters-layout">
+      <div class="shelters-map-col">
+        <div id="area-filters" class="filter-pills" role="group" aria-label="Area filter"></div>
+        <section id="map-section" class="map-section" aria-label="Shelter availability map">
+          <div id="shelter-map" class="shelter-map" role="region" aria-label="Map of Delhi winter shelters"></div>
+          <div class="map-legend" aria-label="Map colour legend">
+            <span class="legend-item"><span class="legend-dot dot-high" aria-hidden="true"></span>Beds free (6+)</span>
+            <span class="legend-item"><span class="legend-dot dot-low" aria-hidden="true"></span>Few beds (1–5)</span>
+            <span class="legend-item"><span class="legend-dot dot-none" aria-hidden="true"></span>Full (0)</span>
+            <span class="legend-note">Simulated counts - Tap a shelter card to centre it</span>
+          </div>
+        </section>
       </div>
-      <div id="area-filters" class="filter-pills" role="group" aria-label="Area filter"></div>
-    </section>
 
-    <section id="map-section" class="map-section" aria-label="Shelter availability map">
-      <div id="shelter-map" class="shelter-map" role="region" aria-label="Map of Delhi winter shelters"></div>
-      <div class="map-legend" aria-label="Map colour legend">
-        <span class="legend-item"><span class="legend-dot dot-high" aria-hidden="true"></span>Beds free (6+)</span>
-        <span class="legend-item"><span class="legend-dot dot-low" aria-hidden="true"></span>Few beds (1–5)</span>
-        <span class="legend-item"><span class="legend-dot dot-none" aria-hidden="true"></span>Full (0)</span>
-        <span class="legend-note">Simulated counts · Tap a shelter card to centre it</span>
+      <div class="shelters-list-col">
+        <div class="controls-header">
+          <h2>Delhi Winter Shelters</h2>
+          <button id="refresh-btn" class="btn-secondary" type="button">Refresh</button>
+        </div>
+        <p id="status-message" class="status-message" aria-live="polite"></p>
+        <section id="shelter-list" class="shelter-list" aria-label="Shelter list"></section>
       </div>
-    </section>
-
-    <section id="status-message" class="status-message" aria-live="polite"></section>
-    <section id="shelter-list" class="shelter-list" aria-label="Shelter list"></section>
+    </div>
   </main>
 
   <footer class="site-footer">
-    <p>Aasra prototype · Winter Hacks 2026 · For real help in Delhi call <a href="tel:14461">14461</a>.</p>
+    <div class="page">
+      <p>Aasra prototype - Winter Hacks 2026 - For real help in Delhi call <a href="tel:14461">14461</a>.</p>
+    </div>
   </footer>
 
   <script

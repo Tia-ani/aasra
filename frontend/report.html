@@ -8,96 +8,125 @@
 </head>
 <body>
   <div class="prototype-banner" role="banner">
-    <strong>Prototype. For real help call <a href="tel:14461">14461</a> (<a href="tel:112">112</a> in a medical emergency).</strong>
-    <span>Not connected to DUSIB or real rescue teams.</span>
+    <div class="page banner-inner">
+      <strong>Prototype. For real help call <a href="tel:14461">14461</a>.</strong>
+      <span>Not connected to DUSIB or rescue teams. Medical emergency: <a href="tel:112">112</a>.</span>
+    </div>
   </div>
 
   <header class="site-header">
-    <div class="header-inner header-inner-narrow">
+    <div class="page header-inner">
       <div class="brand">
         <img src="logo.png" alt="Aasra logo" class="logo" width="44" height="44" />
         <div>
-          <h1>Aasra - Report</h1>
-          <p class="tagline">Share a photo and location for rescue verification</p>
+          <h1>Aasra · आसरा</h1>
+          <p class="tagline">Warm bed, one message away</p>
         </div>
       </div>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="index.html" class="nav-link">Shelters</a>
-        <a href="report.html" class="nav-link active" aria-current="page">Report</a>
-        <a href="staff.html" class="nav-link">Staff</a>
-      </nav>
+      <div class="header-right">
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html" class="nav-link">Shelters</a>
+          <a href="report.html" class="nav-link active" aria-current="page">Report</a>
+          <a href="staff.html" class="nav-link">Staff</a>
+        </nav>
+      </div>
     </div>
   </header>
 
-  <main class="container container-narrow">
-    <section class="notice-card" aria-label="Safety and privacy notice">
-      <p>
-        <strong>Ask first</strong>, if it is safe, whether they would like help.
-        <strong>Please avoid faces.</strong> Photos are private, verified by a person, and deleted when the case closes. No personal details about you are stored.
-      </p>
-    </section>
+  <main class="page main-content">
+    <div class="report-layout">
+      <section class="form-card" aria-label="Report form">
+        <h2 class="form-title">Report someone who needs shelter</h2>
 
-    <section class="form-card" aria-label="Report form">
-      <h2 class="form-title">Report someone who needs shelter</h2>
-
-      <form id="report-form" class="register-form" autocomplete="off">
-        <div class="field">
-          <span>1. Photo (JPEG or PNG, max 3 MB)</span>
-          <input
-            id="report-photo"
-            class="sr-only"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            aria-label="Take photo"
-          />
-          <button id="take-photo-btn" type="button" class="btn-camera">Take photo</button>
-          <p id="photo-status" class="helper-text">Opens your camera on mobile. Please avoid faces.</p>
-          <img id="photo-preview" class="photo-preview" alt="Captured photo preview" hidden />
-        </div>
-
-        <div class="field">
-          <span>2. Location (Delhi area required)</span>
-          <div class="header-actions">
-            <button id="locate-btn" type="button" class="btn-secondary">Use my current location</button>
+        <form id="report-form" class="register-form" autocomplete="off">
+          <div class="field">
+            <span>1. Photo (JPEG or PNG, max 3 MB)</span>
+            <input
+              id="report-photo"
+              class="sr-only"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              aria-label="Take photo"
+            />
+            <button id="take-photo-btn" type="button" class="btn-camera">Take photo</button>
+            <p id="photo-status" class="helper-text">Opens your camera on mobile. Please avoid faces.</p>
+            <img id="photo-preview" class="photo-preview" alt="Captured photo preview" hidden />
           </div>
-          <p id="location-status" class="helper-text" aria-live="polite">
-            Tap "Use my current location" to attach GPS coordinates.
-          </p>
-          <details id="manual-coords" class="manual-coords">
-            <summary>Enter manually</summary>
-            <div class="coord-row">
-              <label class="field coord-field">
-                <span>Latitude</span>
-                <input id="report-lat" type="number" step="any" placeholder="28.6577" required />
-              </label>
-              <label class="field coord-field">
-                <span>Longitude</span>
-                <input id="report-lng" type="number" step="any" placeholder="77.2181" required />
-              </label>
+
+          <div class="field">
+            <span>2. Location (Delhi area required)</span>
+            <div class="header-actions">
+              <button id="locate-btn" type="button" class="btn-secondary">Use my current location</button>
             </div>
-          </details>
-        </div>
+            <p id="location-status" class="helper-text" aria-live="polite">
+              Tap "Use my current location" to attach GPS coordinates.
+            </p>
+            <details id="manual-coords" class="manual-coords">
+              <summary>Enter manually</summary>
+              <div class="coord-row">
+                <label class="field coord-field">
+                  <span>Latitude</span>
+                  <input id="report-lat" type="number" step="any" placeholder="28.6577" required />
+                </label>
+                <label class="field coord-field">
+                  <span>Longitude</span>
+                  <input id="report-lng" type="number" step="any" placeholder="77.2181" required />
+                </label>
+              </div>
+            </details>
+          </div>
 
-        <label class="field">
-          <span>3. Optional note (landmark, blanket needed, etc. - max 200 chars)</span>
-          <textarea
-            id="report-note"
-            rows="3"
-            maxlength="200"
-            placeholder="e.g. Near Lahori Gate metro pillar"
-          ></textarea>
-          <span id="note-counter" class="helper-text">0 / 200</span>
-        </label>
+          <label class="field">
+            <span>3. Optional note (landmark, blanket needed, etc. - max 200 chars)</span>
+            <textarea
+              id="report-note"
+              rows="3"
+              maxlength="200"
+              placeholder="e.g. Near Lahori Gate metro pillar"
+            ></textarea>
+            <span id="note-counter" class="helper-text">0 / 200</span>
+          </label>
 
-        <button id="report-submit-btn" type="submit" class="btn-primary">Submit report</button>
-        <p id="report-feedback" class="card-feedback" aria-live="polite"></p>
-      </form>
-    </section>
+          <button id="report-submit-btn" type="submit" class="btn-primary">Submit report</button>
+          <p id="report-feedback" class="card-feedback" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <aside class="report-aside" aria-label="Report guidance and privacy">
+        <section class="aside-card">
+          <h2>What happens next</h2>
+          <ol class="aside-steps">
+            <li><strong>A person verifies the report</strong> by checking the photo and map location.</li>
+            <li><strong>A shelter with a free bed is chosen</strong> and the bed count is updated.</li>
+            <li><strong>The case closes and the photo is deleted</strong> from private storage.</li>
+          </ol>
+        </section>
+
+        <section class="aside-card">
+          <h2>Privacy &amp; consent</h2>
+          <p><strong>Ask first</strong>, if it is safe, whether they would like help.</p>
+          <p><strong>Please avoid faces.</strong> Photos are private and deleted when the case closes. No personal details about you are stored.</p>
+        </section>
+
+        <section class="aside-card emergency-card">
+          <h2>Need urgent help?</h2>
+          <p>
+            <strong>Prototype.</strong> Aasra is not connected to DUSIB or real rescue teams.
+          </p>
+          <p>
+            Call DUSIB shelter helpline <a href="tel:14461">14461</a> (toll free).
+            In a medical emergency, call <a href="tel:112">112</a>.
+          </p>
+        </section>
+      </aside>
+    </div>
   </main>
 
   <footer class="site-footer">
-    <p>Prototype. For real help call <a href="tel:14461">14461</a> (<a href="tel:112">112</a> in a medical emergency).</p>
+    <div class="page">
+      <p>Prototype. For real help call <a href="tel:14461">14461</a> (<a href="tel:112">112</a> in a medical emergency).</p>
+    </div>
   </footer>
 
   <script src="config.js"></script>
