@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aasra · Delhi Winter Shelters</title>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -55,6 +61,16 @@
       <div id="area-filters" class="filter-pills" role="group" aria-label="Area filter"></div>
     </section>
 
+    <section id="map-section" class="map-section" aria-label="Shelter availability map">
+      <div id="shelter-map" class="shelter-map" role="region" aria-label="Map of Delhi winter shelters"></div>
+      <div class="map-legend" aria-label="Map colour legend">
+        <span class="legend-item"><span class="legend-dot dot-high" aria-hidden="true"></span>Beds free (6+)</span>
+        <span class="legend-item"><span class="legend-dot dot-low" aria-hidden="true"></span>Few beds (1–5)</span>
+        <span class="legend-item"><span class="legend-dot dot-none" aria-hidden="true"></span>Full (0)</span>
+        <span class="legend-note">Simulated counts · Tap a shelter card to centre it</span>
+      </div>
+    </section>
+
     <section id="status-message" class="status-message" aria-live="polite"></section>
     <section id="shelter-list" class="shelter-list" aria-label="Shelter list"></section>
   </main>
@@ -63,6 +79,11 @@
     <p>Aasra prototype · Winter Hacks 2026 · For real help in Delhi call <a href="tel:14461">14461</a>.</p>
   </footer>
 
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

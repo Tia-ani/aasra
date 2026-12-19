@@ -42,7 +42,7 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 - [x] "Staying here" toggle, "Left", daily morning reset, and permanent staff opt-out
 - [x] Photo and location report, taken with the camera (private S3 pre-signed upload)
 - [x] Rescue team verification, shelter assignment, and case closure (deletes photo)
-- [ ] Map of shelters, colour-coded by availability (stretch goal)
+- [x] Map of shelters, colour-coded by availability (stretch goal)
 
 ## How to use
 
@@ -179,7 +179,9 @@ Prerequisites: AWS CLI v2 configured for `ap-southeast-2` (e.g. `aws login --pro
 ## Credits and licence
 
 - All application code was written during Winter Hacks 2026.
-- Third-party code and assets: none.
+- Third-party libraries and map data:
+  - [Leaflet 1.9.4](https://leafletjs.com/) (loaded via cdnjs) — BSD-2-Clause License.
+  - Map tiles by [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors — Open Database License (ODbL).
 - Shelter names, locations and capacities come from public DUSIB listings.
 - Released under the [MIT License](LICENSE).
 

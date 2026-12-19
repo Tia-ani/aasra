@@ -7,9 +7,16 @@
   const statusEl = document.getElementById("status-message");
   const dataSourceEl = document.getElementById("data-source");
   const refreshBtn = document.getElementById("refresh-btn");
+  const mapSectionEl = document.getElementById("map-section");
+  const mapContainerEl = document.getElementById("shelter-map");
+
+  const OLD_DELHI_CENTER = [28.657, 77.22];
 
   let allShelters = [];
   let selectedArea = "All";
+  let map = null;
+  let markersLayer = null;
+  const markersById = new Map();
 
   function setStatus(message, isError = false) {
     statusEl.textContent = message;
@@ -17,9 +24,123 @@
   }
 
   function bedStatus(freeBeds) {
-    if (freeBeds <= 0) return { cls: "beds-none", label: "Full" };
-    if (freeBeds <= 5) return { cls: "beds-low", label: "Few beds" };
-    return { cls: "beds-high", label: "Beds free" };
+    if (freeBeds <= 0) {
+      return { cls: "beds-none", label: "Full", stroke: "#b42318", fill: "#dc2626" };
+    }
+    if (freeBeds <= 5) {
+      return { cls: "beds-low", label: "Few beds", stroke: "#9a5200", fill: "#d97706" };
+    }
+    return { cls: "beds-high", label: "Beds free", stroke: "#146c37", fill: "#16a34a" };
+  }
+
+  function initMap() {
+    if (!mapContainerEl || typeof window.L === "undefined") {
+      if (mapSectionEl) {
+        mapSectionEl.innerHTML =
+          '<p class="map-fallback">Map unavailable right now — showing shelter list below.</p>';
+      }
+      return false;
+    }
+    if (map) return true;
+
+    try {
+      map = window.L.map(mapContainerEl, { scrollWheelZoom: false }).setView(
+        OLD_DELHI_CENTER,
+        14
+      );
+      window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
+      }).addTo(map);
+      markersLayer = window.L.layerGroup().addTo(map);
+      return true;
+    } catch (_err) {
+      if (mapSectionEl) {
+        mapSectionEl.innerHTML =
+          '<p class="map-fallback">Map unavailable right now — showing shelter list below.</p>';
+      }
+      map = null;
+      return false;
+    }
+  }
+
+  function buildPopupNode(shelter, freeBeds, statusInfo) {
+    const wrap = document.createElement("div");
+    wrap.className = "map-popup";
+
+    const title = document.createElement("strong");
+    title.textContent = shelter.name;
+    wrap.appendChild(title);
+
+    const areaLine = document.createElement("div");
+    areaLine.className = "popup-meta";
+    areaLine.textContent = shelter.area || "";
+    wrap.appendChild(areaLine);
+
+    const bedsLine = document.createElement("div");
+    bedsLine.className = "popup-beds";
+    bedsLine.textContent = `${freeBeds} free · ${statusInfo.label} (simulated)`;
+    wrap.appendChild(bedsLine);
+
+    const mapLink = document.createElement("a");
+    mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${shelter.lat},${shelter.lng}`
+    )}`;
+    mapLink.target = "_blank";
+    mapLink.rel = "noopener noreferrer";
+    mapLink.textContent = "Open in Google Maps →";
+    wrap.appendChild(mapLink);
+
+    return wrap;
+  }
+
+  function renderMap(shelters) {
+    if (!initMap() || !markersLayer) return;
+
+    markersLayer.clearLayers();
+    markersById.clear();
+
+    const coords = [];
+    shelters.forEach((shelter) => {
+      if (shelter.lat == null || shelter.lng == null) return;
+      const lat = Number(shelter.lat);
+      const lng = Number(shelter.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+      const freeBeds = Number(shelter.freeBeds ?? 0);
+      const statusInfo = bedStatus(freeBeds);
+
+      const marker = window.L.circleMarker([lat, lng], {
+        radius: 10,
+        color: statusInfo.stroke,
+        weight: 2,
+        fillColor: statusInfo.fill,
+        fillOpacity: 0.85,
+      });
+      marker.bindPopup(buildPopupNode(shelter, freeBeds, statusInfo));
+      marker.addTo(markersLayer);
+
+      markersById.set(shelter.shelterId, { marker, lat, lng });
+      coords.push([lat, lng]);
+    });
+
+    if (coords.length > 1) {
+      map.fitBounds(coords, { padding: [28, 28], maxZoom: 15 });
+    } else if (coords.length === 1) {
+      map.setView(coords[0], 15);
+    } else {
+      map.setView(OLD_DELHI_CENTER, 14);
+    }
+  }
+
+  function focusShelterOnMap(shelterId) {
+    if (!map) return;
+    const entry = markersById.get(shelterId);
+    if (!entry) return;
+    mapSectionEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    map.setView([entry.lat, entry.lng], 16, { animate: true });
+    entry.marker.openPopup();
   }
 
   function renderFilters() {
@@ -45,6 +166,7 @@
         ? allShelters
         : allShelters.filter((s) => s.area === selectedArea);
 
+    renderMap(filtered);
     listEl.innerHTML = "";
 
     if (!filtered.length) {
@@ -57,9 +179,17 @@
     filtered.forEach((shelter) => {
       const freeBeds = Number(shelter.freeBeds ?? 0);
       const capacity = Number(shelter.capacity ?? 0);
+      const hasCoords = shelter.lat != null && shelter.lng != null;
 
       const card = document.createElement("article");
-      card.className = "shelter-card";
+      card.className = hasCoords ? "shelter-card shelter-card-clickable" : "shelter-card";
+      if (hasCoords) {
+        card.title = "Tap to centre this shelter on the map";
+        card.addEventListener("click", (e) => {
+          if (e.target && e.target.closest("a")) return;
+          focusShelterOnMap(shelter.shelterId);
+        });
+      }
 
       const top = document.createElement("div");
       top.className = "card-top";
@@ -115,7 +245,7 @@
       capText.textContent = `Capacity: ${capacity} (DUSIB)`;
       footer.appendChild(capText);
 
-      if (shelter.lat != null && shelter.lng != null) {
+      if (hasCoords) {
         const mapLink = document.createElement("a");
         mapLink.className = "map-link";
         mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
