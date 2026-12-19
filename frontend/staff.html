@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aasra · Staff Bed Updates</title>
+  <title>Aasra - Staff Console</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -13,37 +13,35 @@
   </div>
 
   <header class="site-header">
-    <div class="header-inner">
+    <div class="header-inner header-inner-wide">
       <div class="brand">
-        <img src="logo.png" alt="Aasra logo" class="logo" width="48" height="48" />
+        <img src="logo.png" alt="Aasra logo" class="logo" width="44" height="44" />
         <div>
-          <h1>Aasra · आसरा</h1>
-          <p class="tagline">Staff screen · Update simulated free beds</p>
+          <h1>Aasra - Staff</h1>
+          <p class="tagline">Shelter beds, registrations, alerts, and rescue reports</p>
         </div>
       </div>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="index.html" class="nav-link">Shelters</a>
-        <a href="report.html" class="nav-link">Report</a>
-        <a href="staff.html" class="nav-link active" aria-current="page">Staff</a>
-      </nav>
+      <div class="header-right">
+        <div id="staff-mode-chip" class="staff-mode-chip" hidden>
+          <span>Staff mode</span>
+          <button id="lock-btn" type="button" class="btn-lock">Lock</button>
+        </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html" class="nav-link">Shelters</a>
+          <a href="report.html" class="nav-link">Report</a>
+          <a href="staff.html" class="nav-link active" aria-current="page">Staff</a>
+        </nav>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="notice-card" aria-label="Data notice">
-      <p>
-        <strong>Simulated bed counts:</strong> Changes here update the prototype database only.
-        Capacities are from public DUSIB listings; free-bed counts are <strong>simulated</strong>.
-      </p>
-    </section>
-
-    <section class="passcode-card" aria-label="Staff passcode">
+  <main class="container container-wide">
+    <section id="passcode-card" class="passcode-card" aria-label="Staff passcode">
       <div class="passcode-header">
-        <h2>Staff passcode</h2>
-        <span id="passcode-state" class="tag">Not entered</span>
+        <h2>Unlock staff mode</h2>
       </div>
       <p class="helper-text">
-        Shared prototype passcode. Stored in <code>sessionStorage</code> for this tab only and cleared when you close the tab.
+        Shared prototype passcode. Stored in <code>sessionStorage</code> for this browser tab only.
       </p>
       <form id="passcode-form" class="passcode-row" autocomplete="off">
         <input
@@ -53,75 +51,175 @@
           aria-label="Staff passcode"
           required
         />
-        <button type="submit" class="btn-primary">Use passcode</button>
-        <button id="clear-passcode-btn" type="button" class="btn-secondary">Clear</button>
+        <button type="submit" class="btn-primary">Unlock</button>
       </form>
     </section>
 
-    <section class="controls" aria-label="Shelter bed updates">
+    <section class="summary-strip" aria-label="Current summary">
+      <div class="summary-card">
+        <span class="summary-label">Total free beds</span>
+        <strong id="summary-beds" class="summary-value">-</strong>
+        <span class="summary-sub">Simulated bed counts</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Active people</span>
+        <strong id="summary-people" class="summary-value">-</strong>
+        <span class="summary-sub">Test numbers receiving alerts</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Reports to review</span>
+        <strong id="summary-reports" class="summary-value">-</strong>
+        <span class="summary-sub">Simulated rescue queue</span>
+      </div>
+    </section>
+
+    <div class="staff-tabs" role="tablist" aria-label="Staff sections">
+      <button
+        id="tab-beds"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-beds"
+        data-tab="beds"
+      >Beds</button>
+      <button
+        id="tab-people"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-people"
+        data-tab="people"
+        tabindex="-1"
+      >People</button>
+      <button
+        id="tab-alerts"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-alerts"
+        data-tab="alerts"
+        tabindex="-1"
+      >Alerts</button>
+      <button
+        id="tab-rescue"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-rescue"
+        data-tab="rescue"
+        tabindex="-1"
+      >
+        <span>Rescue</span>
+        <span id="rescue-badge" class="tab-badge" hidden>0</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: BEDS -->
+    <section
+      id="panel-beds"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-beds"
+      tabindex="0"
+    >
       <div class="controls-header">
         <h2>Update Free Beds (Simulated)</h2>
         <button id="refresh-btn" class="btn-secondary" type="button">Refresh</button>
       </div>
+      <p class="helper-text">
+        Capacities are from public DUSIB listings; free-bed counts are simulated for this prototype.
+      </p>
+      <p id="status-message" class="status-message" aria-live="polite"></p>
+      <div id="staff-shelter-list" class="compact-list" aria-label="Staff shelter controls"></div>
     </section>
 
-    <section id="status-message" class="status-message" aria-live="polite"></section>
-    <section id="staff-shelter-list" class="shelter-list" aria-label="Staff shelter controls"></section>
-
-    <section class="section-divider" aria-label="Register person">
-      <div class="controls-header">
-        <h2>Register Person for Alerts</h2>
-      </div>
-      <div class="form-card">
-        <p class="test-only-note">
-          <strong>Test numbers only:</strong> Do not enter real personal phone numbers in this prototype.
-          Alerts are simulated in an on-screen outbox and numbers are always masked.
-        </p>
-        <form id="register-form" class="register-form" autocomplete="off">
-          <label class="field">
-            <span>Mobile number (10 digits, starts 6–9)</span>
-            <input
-              id="reg-phone"
-              type="tel"
-              inputmode="numeric"
-              maxlength="14"
-              placeholder="10-digit test number (starts 6–9)"
-              required
-            />
-          </label>
-          <label class="field">
-            <span>Area</span>
-            <select id="reg-area" required>
-              <option value="">Loading areas…</option>
-            </select>
-          </label>
-          <label class="checkbox-field">
-            <input id="reg-consent" type="checkbox" required />
-            <span>This person agreed to receive shelter alerts.</span>
-          </label>
-          <button id="reg-submit-btn" type="submit" class="btn-primary">Register person</button>
-          <p id="reg-feedback" class="card-feedback" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-
-    <section class="section-divider" aria-label="Registered people">
+    <!-- TAB 2: PEOPLE -->
+    <section
+      id="panel-people"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-people"
+      tabindex="0"
+      hidden
+    >
       <div class="controls-header">
         <h2>Registered People (Masked)</h2>
         <div class="header-actions">
-          <button id="morning-reset-btn" class="btn-secondary" type="button">Run morning reset (demo)</button>
+          <button
+            id="toggle-register-btn"
+            class="btn-primary"
+            type="button"
+            aria-expanded="false"
+            aria-controls="register-panel"
+          >+ Register person</button>
           <button id="refresh-people-btn" class="btn-secondary" type="button">Refresh</button>
+          <details id="people-more-menu" class="more-menu">
+            <summary>More</summary>
+            <div class="more-popover">
+              <p>Beds are released each morning; staff can mark someone as staying again.</p>
+              <button id="morning-reset-btn" class="btn-secondary" type="button">Run morning reset (demo)</button>
+            </div>
+          </details>
         </div>
       </div>
-      <p class="helper-text">
-        Beds are released each morning; staff can mark someone as staying again.
-      </p>
+
       <p id="morning-reset-feedback" class="card-feedback" aria-live="polite"></p>
+
+      <div id="register-panel" class="collapsible-panel" hidden>
+        <div class="form-card">
+          <h3 class="form-title">Register person for alerts</h3>
+          <p class="test-only-note">
+            <strong>Test numbers only:</strong> Do not enter real personal phone numbers in this prototype.
+            Alerts are simulated in an on-screen outbox and numbers are always masked.
+          </p>
+          <form id="register-form" class="register-form" autocomplete="off">
+            <label class="field">
+              <span>Mobile number (10 digits, starts 6-9)</span>
+              <input
+                id="reg-phone"
+                type="tel"
+                inputmode="numeric"
+                maxlength="14"
+                placeholder="10-digit test number"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Area</span>
+              <select id="reg-area" required>
+                <option value="">Loading areas...</option>
+              </select>
+            </label>
+            <label class="checkbox-field">
+              <input id="reg-consent" type="checkbox" required />
+              <span>This person agreed to receive shelter alerts.</span>
+            </label>
+            <div class="header-actions">
+              <button id="reg-submit-btn" type="submit" class="btn-primary">Register person</button>
+              <button id="cancel-register-btn" type="button" class="btn-secondary">Cancel</button>
+            </div>
+            <p id="reg-feedback" class="card-feedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+
       <p id="people-status" class="status-message" aria-live="polite"></p>
-      <div id="people-list" class="shelter-list"></div>
+      <div id="people-list" class="compact-list"></div>
     </section>
 
-    <section class="section-divider" aria-label="Outbox simulated SMS">
+    <!-- TAB 3: ALERTS -->
+    <section
+      id="panel-alerts"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-alerts"
+      tabindex="0"
+      hidden
+    >
       <div class="controls-header">
         <h2>Outbox - Simulated SMS</h2>
         <div class="header-actions">
@@ -135,12 +233,21 @@
       </p>
       <p id="send-alerts-feedback" class="card-feedback" aria-live="polite"></p>
       <p id="outbox-status" class="status-message" aria-live="polite"></p>
-      <div id="outbox-list" class="shelter-list"></div>
+      <div id="outbox-list" class="compact-list"></div>
+      <div id="outbox-older-container"></div>
     </section>
 
-    <section class="section-divider" aria-label="Rescue team reports">
+    <!-- TAB 4: RESCUE -->
+    <section
+      id="panel-rescue"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-rescue"
+      tabindex="0"
+      hidden
+    >
       <div class="controls-header">
-        <h2>Rescue Team — Reports</h2>
+        <h2>Rescue Team - Reports</h2>
         <button id="refresh-reports-btn" class="btn-secondary" type="button">Refresh</button>
       </div>
       <p class="test-only-note">
@@ -148,12 +255,13 @@
         Verify every photo report before assigning a shelter. Closing a case deletes the private photo from S3.
       </p>
       <p id="reports-status" class="status-message" aria-live="polite"></p>
-      <div id="reports-list" class="shelter-list"></div>
+      <div id="reports-list" class="compact-list"></div>
+      <div id="reports-closed-container"></div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>Aasra prototype · Winter Hacks 2026 · For real help in Delhi call <a href="tel:14461">14461</a>.</p>
+    <p>Aasra prototype - Winter Hacks 2026 - For real help in Delhi call <a href="tel:14461">14461</a>.</p>
   </footer>
 
   <script src="config.js"></script>

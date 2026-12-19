@@ -5,7 +5,6 @@
   const listEl = document.getElementById("shelter-list");
   const filtersEl = document.getElementById("area-filters");
   const statusEl = document.getElementById("status-message");
-  const dataSourceEl = document.getElementById("data-source");
   const refreshBtn = document.getElementById("refresh-btn");
   const mapSectionEl = document.getElementById("map-section");
   const mapContainerEl = document.getElementById("shelter-map");
@@ -265,13 +264,10 @@
   }
 
   async function loadShelters() {
-    setStatus("Loading shelters…");
+    setStatus("Loading shelters...");
     listEl.innerHTML = "";
 
     const endpoint = apiBase ? `${apiBase}/shelters` : "../seed/shelters.json";
-    dataSourceEl.textContent = apiBase
-      ? `Connected to API: ${apiBase}/shelters`
-      : "Local preview mode (reading seed/shelters.json). Set API_BASE_URL in frontend/config.js after deploying.";
 
     try {
       const res = await fetch(endpoint, { cache: "no-store" });

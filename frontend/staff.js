@@ -1,16 +1,47 @@
 (() => {
   const PASSCODE_KEY = "aasra_staff_passcode";
+  const VALID_TABS = ["beds", "people", "alerts", "rescue"];
+  const REPORT_STEPS = ["new", "verified", "assigned", "closed"];
+  const STEP_LABELS = {
+    new: "New",
+    verified: "Verified",
+    assigned: "Assigned",
+    closed: "Closed",
+  };
+  const CLAMP_CHAR_LIMIT = 110;
+
   const config = window.AASRA_CONFIG || {};
   const apiBase = (config.API_BASE_URL || "").replace(/\/+$/, "");
 
+  // Header & auth elements
+  const passcodeCard = document.getElementById("passcode-card");
   const passcodeForm = document.getElementById("passcode-form");
   const passcodeInput = document.getElementById("passcode-input");
-  const passcodeState = document.getElementById("passcode-state");
-  const clearPasscodeBtn = document.getElementById("clear-passcode-btn");
+  const staffModeChip = document.getElementById("staff-mode-chip");
+  const lockBtn = document.getElementById("lock-btn");
+
+  // Summary strip & tabs
+  const summaryBedsEl = document.getElementById("summary-beds");
+  const summaryPeopleEl = document.getElementById("summary-people");
+  const summaryReportsEl = document.getElementById("summary-reports");
+  const rescueBadgeEl = document.getElementById("rescue-badge");
+  const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
+  const tabPanels = {
+    beds: document.getElementById("panel-beds"),
+    people: document.getElementById("panel-people"),
+    alerts: document.getElementById("panel-alerts"),
+    rescue: document.getElementById("panel-rescue"),
+  };
+
+  // Beds tab
   const refreshBtn = document.getElementById("refresh-btn");
   const statusEl = document.getElementById("status-message");
   const listEl = document.getElementById("staff-shelter-list");
 
+  // People tab
+  const toggleRegisterBtn = document.getElementById("toggle-register-btn");
+  const cancelRegisterBtn = document.getElementById("cancel-register-btn");
+  const registerPanel = document.getElementById("register-panel");
   const registerForm = document.getElementById("register-form");
   const regPhoneInput = document.getElementById("reg-phone");
   const regAreaSelect = document.getElementById("reg-area");
@@ -18,38 +49,41 @@
   const regSubmitBtn = document.getElementById("reg-submit-btn");
   const regFeedback = document.getElementById("reg-feedback");
   const refreshPeopleBtn = document.getElementById("refresh-people-btn");
+  const peopleMoreMenu = document.getElementById("people-more-menu");
   const morningResetBtn = document.getElementById("morning-reset-btn");
   const morningResetFeedback = document.getElementById("morning-reset-feedback");
   const peopleStatusEl = document.getElementById("people-status");
   const peopleListEl = document.getElementById("people-list");
 
+  // Alerts tab
   const sendAlertsBtn = document.getElementById("send-alerts-btn");
   const refreshOutboxBtn = document.getElementById("refresh-outbox-btn");
   const sendAlertsFeedback = document.getElementById("send-alerts-feedback");
   const outboxStatusEl = document.getElementById("outbox-status");
   const outboxListEl = document.getElementById("outbox-list");
+  const outboxOlderEl = document.getElementById("outbox-older-container");
 
+  // Rescue tab
   const refreshReportsBtn = document.getElementById("refresh-reports-btn");
   const reportsStatusEl = document.getElementById("reports-status");
   const reportsListEl = document.getElementById("reports-list");
+  const reportsClosedEl = document.getElementById("reports-closed-container");
 
   let loadedShelters = [];
   let loadedPeople = [];
   let loadedReports = [];
 
+  // ---------------------------------------------------------------------------
+  // Passcode & Lock state
+  // ---------------------------------------------------------------------------
   function getPasscode() {
     return sessionStorage.getItem(PASSCODE_KEY) || "";
   }
 
   function updatePasscodeUI() {
-    const saved = getPasscode();
-    if (saved) {
-      passcodeState.textContent = "Ready (this tab)";
-      passcodeState.className = "tag tag-ok";
-    } else {
-      passcodeState.textContent = "Not entered";
-      passcodeState.className = "tag";
-    }
+    const unlocked = Boolean(getPasscode());
+    passcodeCard.hidden = unlocked;
+    staffModeChip.hidden = !unlocked;
   }
 
   passcodeForm.addEventListener("submit", (e) => {
@@ -64,22 +98,123 @@
     loadReports();
   });
 
-  clearPasscodeBtn.addEventListener("click", () => {
+  lockBtn.addEventListener("click", () => {
     sessionStorage.removeItem(PASSCODE_KEY);
     passcodeInput.value = "";
     updatePasscodeUI();
+
+    loadedPeople = [];
+    loadedReports = [];
+    updateSummary();
+
     peopleListEl.innerHTML = "";
-    peopleStatusEl.textContent = "Enter the staff passcode above to view registered people.";
+    peopleStatusEl.textContent = "Unlock staff mode above to view registered people.";
     peopleStatusEl.className = "status-message";
+
     outboxListEl.innerHTML = "";
+    outboxOlderEl.innerHTML = "";
     sendAlertsFeedback.textContent = "";
     morningResetFeedback.textContent = "";
-    outboxStatusEl.textContent = "Enter the staff passcode above to view the simulated SMS outbox.";
+    outboxStatusEl.textContent = "Unlock staff mode above to view the simulated SMS outbox.";
     outboxStatusEl.className = "status-message";
+
     reportsListEl.innerHTML = "";
-    reportsStatusEl.textContent = "Enter the staff passcode above to view incoming reports.";
+    reportsClosedEl.innerHTML = "";
+    reportsStatusEl.textContent = "Unlock staff mode above to view incoming reports.";
     reportsStatusEl.className = "status-message";
   });
+
+  // ---------------------------------------------------------------------------
+  // Tabs with URL hash persistence & keyboard navigation
+  // ---------------------------------------------------------------------------
+  function getTabFromHash() {
+    const raw = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+    return VALID_TABS.includes(raw) ? raw : "beds";
+  }
+
+  function activateTab(tabName, updateHash = true) {
+    const active = VALID_TABS.includes(tabName) ? tabName : "beds";
+    tabButtons.forEach((btn) => {
+      const isSelected = btn.dataset.tab === active;
+      btn.setAttribute("aria-selected", String(isSelected));
+      btn.tabIndex = isSelected ? 0 : -1;
+    });
+    VALID_TABS.forEach((name) => {
+      if (tabPanels[name]) {
+        tabPanels[name].hidden = name !== active;
+      }
+    });
+    if (updateHash && window.location.hash !== `#${active}`) {
+      window.history.replaceState(null, "", `#${active}`);
+    }
+  }
+
+  tabButtons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab, true));
+    btn.addEventListener("keydown", (e) => {
+      let nextIdx = null;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabButtons.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = tabButtons.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        const target = tabButtons[nextIdx];
+        activateTab(target.dataset.tab, true);
+        target.focus();
+      }
+    });
+  });
+
+  window.addEventListener("hashchange", () => {
+    activateTab(getTabFromHash(), false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Collapsible Register Person panel
+  // ---------------------------------------------------------------------------
+  function setRegisterOpen(open) {
+    registerPanel.hidden = !open;
+    toggleRegisterBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      regPhoneInput.focus();
+    }
+  }
+
+  toggleRegisterBtn.addEventListener("click", () => {
+    setRegisterOpen(registerPanel.hidden);
+  });
+
+  cancelRegisterBtn.addEventListener("click", () => {
+    setRegisterOpen(false);
+    regFeedback.textContent = "";
+  });
+
+  // ---------------------------------------------------------------------------
+  // Helpers & Summary Strip
+  // ---------------------------------------------------------------------------
+  function updateSummary() {
+    if (loadedShelters.length) {
+      const totalBeds = loadedShelters.reduce((acc, s) => acc + Number(s.freeBeds || 0), 0);
+      summaryBedsEl.textContent = String(totalBeds);
+    } else {
+      summaryBedsEl.textContent = "-";
+    }
+
+    if (getPasscode()) {
+      const activeCount = loadedPeople.filter((p) => p.status === "active").length;
+      summaryPeopleEl.textContent = String(activeCount);
+
+      const openReports = loadedReports.filter((r) => r.status !== "closed").length;
+      summaryReportsEl.textContent = String(openReports);
+      rescueBadgeEl.textContent = String(openReports);
+      rescueBadgeEl.hidden = openReports === 0;
+    } else {
+      summaryPeopleEl.textContent = "-";
+      summaryReportsEl.textContent = "-";
+      rescueBadgeEl.hidden = true;
+    }
+  }
 
   function setStatus(message, isError = false) {
     statusEl.textContent = message;
@@ -92,32 +227,35 @@
     return { cls: "beds-high", label: "Beds free" };
   }
 
-  function formatUpdatedAt(iso) {
+  function formatTime(iso) {
     if (!iso) return "";
     const dt = new Date(iso);
     if (Number.isNaN(dt.getTime())) return "";
-    return `Updated ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
-  async function saveBeds(shelter, newVal, feedbackEl, badgeEl, countEl, labelEl, updatedEl, saveBtn) {
+  function findShelterName(shelterId) {
+    if (!shelterId) return "Unknown shelter";
+    const match = loadedShelters.find((s) => s.shelterId === shelterId);
+    return match ? match.name : shelterId;
+  }
+
+  // ---------------------------------------------------------------------------
+  // TAB 1: BEDS
+  // ---------------------------------------------------------------------------
+  async function saveBeds(shelter, newVal, feedbackEl, pillEl, ratioEl, saveBtn) {
     if (!apiBase) {
       feedbackEl.textContent = "Set API_BASE_URL in frontend/config.js to save to AWS.";
       feedbackEl.className = "card-feedback error";
       return;
     }
 
-    const passcode = getPasscode() || passcodeInput.value;
+    const passcode = getPasscode();
     if (!passcode) {
-      feedbackEl.textContent = "Enter the staff passcode above first.";
+      feedbackEl.textContent = "Unlock staff mode above first.";
       feedbackEl.className = "card-feedback error";
+      passcodeInput.focus();
       return;
-    }
-
-    // Store in sessionStorage if typed directly without clicking "Use passcode"
-    if (!getPasscode() && passcodeInput.value) {
-      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
-      passcodeInput.value = "";
-      updatePasscodeUI();
     }
 
     const parsed = Number(newVal);
@@ -128,7 +266,7 @@
     }
 
     saveBtn.disabled = true;
-    feedbackEl.textContent = "Saving…";
+    feedbackEl.textContent = "Saving...";
     feedbackEl.className = "card-feedback";
 
     try {
@@ -142,13 +280,11 @@
       });
 
       const data = await res.json().catch(() => ({}));
-
       if (res.status === 401) {
-        feedbackEl.textContent = "Unauthorized — check your staff passcode.";
+        feedbackEl.textContent = "Unauthorized - check your staff passcode.";
         feedbackEl.className = "card-feedback error";
         return;
       }
-
       if (!res.ok) {
         feedbackEl.textContent = data.error || `Update failed (HTTP ${res.status}).`;
         feedbackEl.className = "card-feedback error";
@@ -159,12 +295,16 @@
       shelter.freeBeds = Number(updated.freeBeds);
       shelter.updatedAt = updated.updatedAt;
 
-      const statusInfo = bedStatus(shelter.freeBeds);
-      badgeEl.className = `beds-badge ${statusInfo.cls}`;
-      countEl.textContent = String(shelter.freeBeds);
-      labelEl.textContent = statusInfo.label;
-      updatedEl.textContent = formatUpdatedAt(shelter.updatedAt);
+      const info = bedStatus(shelter.freeBeds);
+      pillEl.className = `beds-pill ${info.cls}`;
+      pillEl.textContent = `${info.label} (simulated)`;
+      ratioEl.innerHTML = "";
+      ratioEl.appendChild(document.createTextNode(`${shelter.freeBeds} / ${shelter.capacity}`));
+      const sub = document.createElement("small");
+      sub.textContent = "free / capacity";
+      ratioEl.appendChild(sub);
 
+      updateSummary();
       feedbackEl.textContent = `Saved: ${shelter.freeBeds} free beds (simulated).`;
       feedbackEl.className = "card-feedback success";
     } catch (err) {
@@ -182,22 +322,22 @@
       return;
     }
 
-    setStatus(`Loaded ${shelters.length} shelters.`);
+    setStatus(`Showing ${shelters.length} shelters.`);
 
     shelters.forEach((shelter) => {
       const capacity = Number(shelter.capacity ?? 0);
       const freeBeds = Number(shelter.freeBeds ?? 0);
+      const info = bedStatus(freeBeds);
 
-      const card = document.createElement("article");
-      card.className = "shelter-card";
+      const row = document.createElement("article");
+      row.className = "compact-row bed-row";
 
-      const top = document.createElement("div");
-      top.className = "card-top";
+      const main = document.createElement("div");
+      main.className = "row-main";
 
-      const info = document.createElement("div");
-      const name = document.createElement("h3");
-      name.className = "shelter-name";
-      name.textContent = shelter.name;
+      const title = document.createElement("h3");
+      title.className = "row-title";
+      title.textContent = shelter.name;
 
       const meta = document.createElement("div");
       meta.className = "meta-row";
@@ -214,29 +354,19 @@
         meta.appendChild(codeTag);
       }
 
-      const capTag = document.createElement("span");
-      capTag.className = "tag";
-      capTag.textContent = `Capacity: ${capacity} (DUSIB)`;
-      meta.appendChild(capTag);
+      main.appendChild(title);
+      main.appendChild(meta);
 
-      info.appendChild(name);
-      info.appendChild(meta);
+      const pill = document.createElement("span");
+      pill.className = `beds-pill ${info.cls}`;
+      pill.textContent = `${info.label} (simulated)`;
 
-      const statusInfo = bedStatus(freeBeds);
-      const badge = document.createElement("div");
-      badge.className = `beds-badge ${statusInfo.cls}`;
-      const count = document.createElement("strong");
-      count.textContent = String(freeBeds);
-      const label = document.createElement("span");
-      label.textContent = statusInfo.label;
-      const simTag = document.createElement("small");
-      simTag.textContent = "simulated";
-      badge.appendChild(count);
-      badge.appendChild(label);
-      badge.appendChild(simTag);
-
-      top.appendChild(info);
-      top.appendChild(badge);
+      const ratio = document.createElement("div");
+      ratio.className = "ratio-cell";
+      ratio.appendChild(document.createTextNode(`${freeBeds} / ${capacity}`));
+      const ratioSub = document.createElement("small");
+      ratioSub.textContent = "free / capacity";
+      ratio.appendChild(ratioSub);
 
       const editor = document.createElement("div");
       editor.className = "bed-editor";
@@ -244,7 +374,7 @@
       const minusBtn = document.createElement("button");
       minusBtn.type = "button";
       minusBtn.className = "btn-step";
-      minusBtn.textContent = "−";
+      minusBtn.textContent = "-";
       minusBtn.setAttribute("aria-label", `Decrease free beds for ${shelter.name}`);
 
       const numInput = document.createElement("input");
@@ -283,22 +413,19 @@
       editor.appendChild(saveBtn);
 
       const feedback = document.createElement("p");
-      feedback.className = "card-feedback";
+      feedback.className = "card-feedback row-feedback";
       feedback.setAttribute("aria-live", "polite");
 
-      const updated = document.createElement("p");
-      updated.className = "updated-at";
-      updated.textContent = formatUpdatedAt(shelter.updatedAt);
-
       saveBtn.addEventListener("click", () => {
-        saveBeds(shelter, numInput.value, feedback, badge, count, label, updated, saveBtn);
+        saveBeds(shelter, numInput.value, feedback, pill, ratio, saveBtn);
       });
 
-      card.appendChild(top);
-      card.appendChild(editor);
-      card.appendChild(feedback);
-      card.appendChild(updated);
-      listEl.appendChild(card);
+      row.appendChild(main);
+      row.appendChild(pill);
+      row.appendChild(ratio);
+      row.appendChild(editor);
+      row.appendChild(feedback);
+      listEl.appendChild(row);
     });
   }
 
@@ -324,17 +451,14 @@
     }
   }
 
-  function statusBadgeClass(status) {
-    if (status === "active") return "tag tag-ok";
-    if (status === "sheltered") return "tag tag-sheltered";
-    if (status === "opted_out") return "tag tag-opted-out";
-    return "tag";
-  }
-
-  function findShelterName(shelterId) {
-    if (!shelterId) return "Unknown shelter";
-    const match = loadedShelters.find((s) => s.shelterId === shelterId);
-    return match ? match.name : shelterId;
+  // ---------------------------------------------------------------------------
+  // TAB 2: PEOPLE
+  // ---------------------------------------------------------------------------
+  function statusChipInfo(status) {
+    if (status === "active") return { cls: "tag tag-ok", label: "Active" };
+    if (status === "sheltered") return { cls: "tag tag-sheltered", label: "Sheltered" };
+    if (status === "opted_out") return { cls: "tag tag-opted-out", label: "Opted out" };
+    return { cls: "tag", label: status || "Active" };
   }
 
   async function updatePersonStatus(person, payload, feedbackEl, buttons) {
@@ -344,27 +468,22 @@
       return;
     }
     if (!person.personId) {
-      feedbackEl.textContent = "Missing personId — run the backfill script first.";
+      feedbackEl.textContent = "Missing personId - run the backfill script first.";
       feedbackEl.className = "card-feedback error";
       return;
     }
 
-    const passcode = getPasscode() || passcodeInput.value;
+    const passcode = getPasscode();
     if (!passcode) {
-      feedbackEl.textContent = "Enter the staff passcode above first.";
+      feedbackEl.textContent = "Unlock staff mode above first.";
       feedbackEl.className = "card-feedback error";
       return;
-    }
-    if (!getPasscode() && passcodeInput.value) {
-      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
-      passcodeInput.value = "";
-      updatePasscodeUI();
     }
 
     buttons.forEach((b) => {
       b.disabled = true;
     });
-    feedbackEl.textContent = "Updating…";
+    feedbackEl.textContent = "Updating...";
     feedbackEl.className = "card-feedback";
 
     try {
@@ -377,9 +496,8 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-
       if (res.status === 401) {
-        feedbackEl.textContent = "Unauthorized — check your staff passcode.";
+        feedbackEl.textContent = "Unauthorized - check your staff passcode.";
         feedbackEl.className = "card-feedback error";
         return;
       }
@@ -388,7 +506,6 @@
         feedbackEl.className = "card-feedback error";
         return;
       }
-
       await Promise.all([loadShelters(), loadPeople()]);
     } catch (err) {
       feedbackEl.textContent = `Network error (${err.message}).`;
@@ -402,9 +519,11 @@
 
   function renderPeople(people) {
     loadedPeople = people;
+    updateSummary();
     peopleListEl.innerHTML = "";
+
     if (!people.length) {
-      peopleStatusEl.textContent = "No registered test numbers yet.";
+      peopleStatusEl.textContent = "No registered test numbers yet. Click '+ Register person' to add one.";
       peopleStatusEl.className = "status-message";
       return;
     }
@@ -413,13 +532,12 @@
     peopleStatusEl.className = "status-message";
 
     people.forEach((person) => {
-      const card = document.createElement("article");
-      card.className = "person-card";
+      const row = document.createElement("article");
+      row.className = "compact-row person-row";
 
-      const topRow = document.createElement("div");
-      topRow.className = "person-top";
+      const main = document.createElement("div");
+      main.className = "row-main";
 
-      const left = document.createElement("div");
       const phone = document.createElement("strong");
       phone.className = "masked-phone";
       phone.textContent = person.maskedPhone;
@@ -432,30 +550,23 @@
       areaTag.textContent = person.area || "Unknown area";
       meta.appendChild(areaTag);
 
+      const chipInfo = statusChipInfo(person.status);
       const statusTag = document.createElement("span");
-      statusTag.className = statusBadgeClass(person.status);
-      statusTag.textContent = person.status || "active";
+      statusTag.className = chipInfo.cls;
+      statusTag.textContent = chipInfo.label;
       meta.appendChild(statusTag);
 
-      left.appendChild(phone);
-      left.appendChild(meta);
+      main.appendChild(phone);
+      main.appendChild(meta);
 
-      const consent = document.createElement("span");
-      consent.className = "updated-at";
-      consent.textContent = person.consentAt
-        ? `Consent ${formatUpdatedAt(person.consentAt).replace(/^Updated /, "")}`
-        : "";
+      const actions = document.createElement("div");
+      actions.className = "person-actions";
 
-      topRow.appendChild(left);
-      topRow.appendChild(consent);
-      card.appendChild(topRow);
+      const moreSlot = document.createElement("div");
 
       const feedback = document.createElement("p");
-      feedback.className = "card-feedback";
+      feedback.className = "card-feedback row-feedback";
       feedback.setAttribute("aria-live", "polite");
-
-      const actionsRow = document.createElement("div");
-      actionsRow.className = "person-actions";
 
       if (person.status === "active") {
         const shelterSelect = document.createElement("select");
@@ -481,10 +592,19 @@
         stayingBtn.className = "btn-primary";
         stayingBtn.textContent = "Staying here";
 
+        const moreDetails = document.createElement("details");
+        moreDetails.className = "more-menu";
+        const moreSummary = document.createElement("summary");
+        moreSummary.textContent = "More";
+        const popover = document.createElement("div");
+        popover.className = "more-popover";
         const optOutBtn = document.createElement("button");
         optOutBtn.type = "button";
         optOutBtn.className = "btn-danger";
-        optOutBtn.textContent = "Opt out";
+        optOutBtn.textContent = "Opt out permanently";
+        popover.appendChild(optOutBtn);
+        moreDetails.appendChild(moreSummary);
+        moreDetails.appendChild(popover);
 
         stayingBtn.addEventListener("click", () => {
           if (!shelterSelect.value) {
@@ -501,6 +621,7 @@
         });
 
         optOutBtn.addEventListener("click", () => {
+          moreDetails.open = false;
           const confirmed = window.confirm(
             `Permanently opt out ${person.maskedPhone}? Alerts will stop permanently and cannot be resumed.`
           );
@@ -508,9 +629,9 @@
           updatePersonStatus(person, { action: "opt_out" }, feedback, [stayingBtn, optOutBtn]);
         });
 
-        actionsRow.appendChild(shelterSelect);
-        actionsRow.appendChild(stayingBtn);
-        actionsRow.appendChild(optOutBtn);
+        actions.appendChild(shelterSelect);
+        actions.appendChild(stayingBtn);
+        moreSlot.appendChild(moreDetails);
       } else if (person.status === "sheltered") {
         const stayingLabel = document.createElement("span");
         stayingLabel.className = "staying-label";
@@ -521,16 +642,26 @@
         leftBtn.className = "btn-secondary";
         leftBtn.textContent = "Left";
 
+        const moreDetails = document.createElement("details");
+        moreDetails.className = "more-menu";
+        const moreSummary = document.createElement("summary");
+        moreSummary.textContent = "More";
+        const popover = document.createElement("div");
+        popover.className = "more-popover";
         const optOutBtn = document.createElement("button");
         optOutBtn.type = "button";
         optOutBtn.className = "btn-danger";
-        optOutBtn.textContent = "Opt out";
+        optOutBtn.textContent = "Opt out permanently";
+        popover.appendChild(optOutBtn);
+        moreDetails.appendChild(moreSummary);
+        moreDetails.appendChild(popover);
 
         leftBtn.addEventListener("click", () => {
           updatePersonStatus(person, { action: "left" }, feedback, [leftBtn, optOutBtn]);
         });
 
         optOutBtn.addEventListener("click", () => {
+          moreDetails.open = false;
           const confirmed = window.confirm(
             `Permanently opt out ${person.maskedPhone}? Alerts will stop permanently and cannot be resumed.`
           );
@@ -538,19 +669,21 @@
           updatePersonStatus(person, { action: "opt_out" }, feedback, [leftBtn, optOutBtn]);
         });
 
-        actionsRow.appendChild(stayingLabel);
-        actionsRow.appendChild(leftBtn);
-        actionsRow.appendChild(optOutBtn);
-      } else if (person.status === "opted_out") {
+        actions.appendChild(stayingLabel);
+        actions.appendChild(leftBtn);
+        moreSlot.appendChild(moreDetails);
+      } else {
         const note = document.createElement("span");
         note.className = "updated-at";
-        note.textContent = "Permanently opted out — no alerts will be generated.";
-        actionsRow.appendChild(note);
+        note.textContent = "Permanently opted out - no alerts will be generated.";
+        actions.appendChild(note);
       }
 
-      card.appendChild(actionsRow);
-      card.appendChild(feedback);
-      peopleListEl.appendChild(card);
+      row.appendChild(main);
+      row.appendChild(actions);
+      row.appendChild(moreSlot);
+      row.appendChild(feedback);
+      peopleListEl.appendChild(row);
     });
   }
 
@@ -563,12 +696,13 @@
     const passcode = getPasscode();
     if (!passcode) {
       peopleListEl.innerHTML = "";
-      peopleStatusEl.textContent = "Enter the staff passcode above to view registered people.";
+      peopleStatusEl.textContent = "Unlock staff mode above to view registered people.";
       peopleStatusEl.className = "status-message";
+      updateSummary();
       return;
     }
 
-    peopleStatusEl.textContent = "Loading registered people…";
+    peopleStatusEl.textContent = "Loading registered people...";
     peopleStatusEl.className = "status-message";
 
     try {
@@ -579,7 +713,7 @@
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         peopleListEl.innerHTML = "";
-        peopleStatusEl.textContent = "Unauthorized — check your staff passcode.";
+        peopleStatusEl.textContent = "Unauthorized - check your staff passcode.";
         peopleStatusEl.className = "status-message error";
         return;
       }
@@ -603,18 +737,12 @@
       return;
     }
 
-    const passcode = getPasscode() || passcodeInput.value;
+    const passcode = getPasscode();
     if (!passcode) {
-      regFeedback.textContent = "Enter the staff passcode above first.";
+      regFeedback.textContent = "Unlock staff mode above first.";
       regFeedback.className = "card-feedback error";
       return;
     }
-    if (!getPasscode() && passcodeInput.value) {
-      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
-      passcodeInput.value = "";
-      updatePasscodeUI();
-    }
-
     if (!regConsentInput.checked) {
       regFeedback.textContent = "Consent must be ticked before registering.";
       regFeedback.className = "card-feedback error";
@@ -622,7 +750,7 @@
     }
 
     regSubmitBtn.disabled = true;
-    regFeedback.textContent = "Registering…";
+    regFeedback.textContent = "Registering...";
     regFeedback.className = "card-feedback";
 
     try {
@@ -639,9 +767,8 @@
         }),
       });
       const data = await res.json().catch(() => ({}));
-
       if (res.status === 401) {
-        regFeedback.textContent = "Unauthorized — check your staff passcode.";
+        regFeedback.textContent = "Unauthorized - check your staff passcode.";
         regFeedback.className = "card-feedback error";
         return;
       }
@@ -670,198 +797,23 @@
     }
   });
 
-  function renderOutbox(messages) {
-    outboxListEl.innerHTML = "";
-    if (!messages.length) {
-      outboxStatusEl.textContent = "No simulated SMS messages yet. Click 'Send alerts now' to generate them.";
-      outboxStatusEl.className = "status-message";
-      return;
-    }
-
-    outboxStatusEl.textContent = `Showing ${messages.length} newest simulated SMS ${messages.length === 1 ? "message" : "messages"} (max 50).`;
-    outboxStatusEl.className = "status-message";
-
-    messages.forEach((msg) => {
-      const card = document.createElement("article");
-      card.className = "outbox-card";
-
-      const header = document.createElement("div");
-      header.className = "outbox-header";
-
-      const left = document.createElement("div");
-      left.className = "outbox-recipient";
-
-      const phone = document.createElement("strong");
-      phone.className = "masked-phone";
-      phone.textContent = msg.maskedPhone || "+91 XXXXX XXXXX";
-
-      const areaTag = document.createElement("span");
-      areaTag.className = "tag";
-      areaTag.textContent = msg.area || "";
-
-      left.appendChild(phone);
-      if (msg.area) left.appendChild(areaTag);
-
-      const time = document.createElement("span");
-      time.className = "updated-at";
-      time.textContent = msg.createdAt
-        ? formatUpdatedAt(msg.createdAt).replace(/^Updated /, "")
-        : "";
-
-      header.appendChild(left);
-      header.appendChild(time);
-
-      const bubble = document.createElement("p");
-      bubble.className = "sms-bubble";
-      bubble.textContent = msg.text || "";
-
-      card.appendChild(header);
-      card.appendChild(bubble);
-      outboxListEl.appendChild(card);
-    });
-  }
-
-  async function loadOutbox() {
-    if (!apiBase) {
-      outboxStatusEl.textContent = "Set API_BASE_URL in frontend/config.js to view the outbox.";
-      outboxStatusEl.className = "status-message";
-      return;
-    }
-    const passcode = getPasscode();
-    if (!passcode) {
-      outboxListEl.innerHTML = "";
-      outboxStatusEl.textContent = "Enter the staff passcode above to view the simulated SMS outbox.";
-      outboxStatusEl.className = "status-message";
-      return;
-    }
-
-    outboxStatusEl.textContent = "Loading outbox…";
-    outboxStatusEl.className = "status-message";
-
-    try {
-      const res = await fetch(`${apiBase}/outbox`, {
-        headers: { "X-Staff-Passcode": passcode },
-        cache: "no-store",
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        outboxListEl.innerHTML = "";
-        outboxStatusEl.textContent = "Unauthorized — check your staff passcode.";
-        outboxStatusEl.className = "status-message error";
-        return;
-      }
-      if (!res.ok) {
-        outboxStatusEl.textContent = data.error || `Could not load outbox (HTTP ${res.status}).`;
-        outboxStatusEl.className = "status-message error";
-        return;
-      }
-      renderOutbox(Array.isArray(data.messages) ? data.messages : []);
-    } catch (err) {
-      outboxStatusEl.textContent = `Network error (${err.message}).`;
-      outboxStatusEl.className = "status-message error";
-    }
-  }
-
-  sendAlertsBtn.addEventListener("click", async () => {
-    if (!apiBase) {
-      sendAlertsFeedback.textContent = "Set API_BASE_URL in frontend/config.js to trigger alerts.";
-      sendAlertsFeedback.className = "card-feedback error";
-      return;
-    }
-
-    const passcode = getPasscode() || passcodeInput.value;
-    if (!passcode) {
-      sendAlertsFeedback.textContent = "Enter the staff passcode above first.";
-      sendAlertsFeedback.className = "card-feedback error";
-      return;
-    }
-    if (!getPasscode() && passcodeInput.value) {
-      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
-      passcodeInput.value = "";
-      updatePasscodeUI();
-    }
-
-    sendAlertsBtn.disabled = true;
-    sendAlertsFeedback.textContent = "Generating simulated alerts…";
-    sendAlertsFeedback.className = "card-feedback";
-
-    try {
-      const res = await fetch(`${apiBase}/alerts/send`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Staff-Passcode": passcode,
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        sendAlertsFeedback.textContent = "Unauthorized — check your staff passcode.";
-        sendAlertsFeedback.className = "card-feedback error";
-        return;
-      }
-      if (!res.ok) {
-        sendAlertsFeedback.textContent = data.error || `Failed to send alerts (HTTP ${res.status}).`;
-        sendAlertsFeedback.className = "card-feedback error";
-        return;
-      }
-
-      const created = Number(data.created ?? 0);
-      sendAlertsFeedback.textContent = `Created ${created} simulated SMS ${created === 1 ? "message" : "messages"} (not sent to any phone).`;
-      sendAlertsFeedback.className = "card-feedback success";
-      loadOutbox();
-    } catch (err) {
-      sendAlertsFeedback.textContent = `Network error (${err.message}).`;
-      sendAlertsFeedback.className = "card-feedback error";
-    } finally {
-      sendAlertsBtn.disabled = false;
-    }
-  });
-
-  async function loadShelters() {
-    setStatus("Loading shelters…");
-    listEl.innerHTML = "";
-    const endpoint = apiBase ? `${apiBase}/shelters` : "../seed/shelters.json";
-    try {
-      const res = await fetch(endpoint, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const shelters = Array.isArray(data.shelters) ? data.shelters : [];
-      shelters.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-      loadedShelters = shelters;
-      populateAreaOptions(shelters);
-      renderShelters(shelters);
-      if (loadedPeople.length) {
-        renderPeople(loadedPeople);
-      }
-      if (loadedReports.length) {
-        renderReports(loadedReports);
-      }
-    } catch (err) {
-      setStatus(`Could not load shelters (${err.message}).`, true);
-    }
-  }
-
   morningResetBtn.addEventListener("click", async () => {
+    if (peopleMoreMenu) peopleMoreMenu.open = false;
     if (!apiBase) {
       morningResetFeedback.textContent = "Set API_BASE_URL in frontend/config.js to run reset via AWS.";
       morningResetFeedback.className = "card-feedback error";
       return;
     }
 
-    const passcode = getPasscode() || passcodeInput.value;
+    const passcode = getPasscode();
     if (!passcode) {
-      morningResetFeedback.textContent = "Enter the staff passcode above first.";
+      morningResetFeedback.textContent = "Unlock staff mode above first.";
       morningResetFeedback.className = "card-feedback error";
       return;
     }
-    if (!getPasscode() && passcodeInput.value) {
-      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
-      passcodeInput.value = "";
-      updatePasscodeUI();
-    }
 
     morningResetBtn.disabled = true;
-    morningResetFeedback.textContent = "Running morning reset…";
+    morningResetFeedback.textContent = "Running morning reset...";
     morningResetFeedback.className = "card-feedback";
 
     try {
@@ -874,7 +826,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        morningResetFeedback.textContent = "Unauthorized — check your staff passcode.";
+        morningResetFeedback.textContent = "Unauthorized - check your staff passcode.";
         morningResetFeedback.className = "card-feedback error";
         return;
       }
@@ -899,12 +851,236 @@
     }
   });
 
-  function reportStatusClass(status) {
-    if (status === "new") return "tag tag-warn";
-    if (status === "verified") return "tag tag-sheltered";
-    if (status === "assigned") return "tag tag-ok";
-    if (status === "closed") return "tag";
-    return "tag";
+  // ---------------------------------------------------------------------------
+  // TAB 3: ALERTS (Latest batch visible, older collapsed, long text clamped)
+  // ---------------------------------------------------------------------------
+  function buildOutboxCard(msg) {
+    const card = document.createElement("article");
+    card.className = "outbox-card";
+
+    const header = document.createElement("div");
+    header.className = "outbox-header";
+
+    const left = document.createElement("div");
+    left.className = "outbox-recipient";
+
+    const phone = document.createElement("strong");
+    phone.className = "masked-phone";
+    phone.textContent = msg.maskedPhone || "+91 XXXXX XXXXX";
+    left.appendChild(phone);
+
+    if (msg.area) {
+      const areaTag = document.createElement("span");
+      areaTag.className = "tag";
+      areaTag.textContent = msg.area;
+      left.appendChild(areaTag);
+    }
+
+    const time = document.createElement("span");
+    time.className = "updated-at";
+    time.textContent = formatTime(msg.createdAt);
+
+    header.appendChild(left);
+    header.appendChild(time);
+
+    const text = msg.text || "";
+    const isLong = text.length > CLAMP_CHAR_LIMIT;
+    const bubble = document.createElement("p");
+    bubble.className = isLong ? "sms-bubble clamped" : "sms-bubble";
+    bubble.textContent = text;
+
+    card.appendChild(header);
+    card.appendChild(bubble);
+
+    if (isLong) {
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn-link";
+      toggleBtn.textContent = "Show more";
+      toggleBtn.setAttribute("aria-expanded", "false");
+      toggleBtn.addEventListener("click", () => {
+        const clamped = bubble.classList.toggle("clamped");
+        toggleBtn.textContent = clamped ? "Show more" : "Show less";
+        toggleBtn.setAttribute("aria-expanded", String(!clamped));
+      });
+      card.appendChild(toggleBtn);
+    }
+
+    return card;
+  }
+
+  function renderOutbox(messages) {
+    outboxListEl.innerHTML = "";
+    outboxOlderEl.innerHTML = "";
+
+    if (!messages.length) {
+      outboxStatusEl.textContent = "No simulated SMS messages yet. Click 'Send alerts now' to generate them.";
+      outboxStatusEl.className = "status-message";
+      return;
+    }
+
+    const latestTs = new Date(messages[0].createdAt || 0).getTime();
+    const latestBatch = [];
+    const olderMessages = [];
+
+    messages.forEach((msg) => {
+      const ts = new Date(msg.createdAt || 0).getTime();
+      if (msg.createdAt === messages[0].createdAt || (Number.isFinite(ts) && Math.abs(latestTs - ts) <= 10000)) {
+        latestBatch.push(msg);
+      } else {
+        olderMessages.push(msg);
+      }
+    });
+
+    outboxStatusEl.textContent = `Latest batch: ${latestBatch.length} simulated SMS ${
+      latestBatch.length === 1 ? "message" : "messages"
+    } (${formatTime(messages[0].createdAt)}).`;
+    outboxStatusEl.className = "status-message";
+
+    latestBatch.forEach((msg) => outboxListEl.appendChild(buildOutboxCard(msg)));
+
+    if (olderMessages.length) {
+      const details = document.createElement("details");
+      details.className = "collapse-group";
+
+      const summary = document.createElement("summary");
+      summary.textContent = `Older messages (${olderMessages.length})`;
+      details.appendChild(summary);
+
+      const body = document.createElement("div");
+      body.className = "collapse-group-body";
+      olderMessages.forEach((msg) => body.appendChild(buildOutboxCard(msg)));
+      details.appendChild(body);
+      outboxOlderEl.appendChild(details);
+    }
+  }
+
+  async function loadOutbox() {
+    if (!apiBase) {
+      outboxStatusEl.textContent = "Set API_BASE_URL in frontend/config.js to view the outbox.";
+      outboxStatusEl.className = "status-message";
+      return;
+    }
+    const passcode = getPasscode();
+    if (!passcode) {
+      outboxListEl.innerHTML = "";
+      outboxOlderEl.innerHTML = "";
+      outboxStatusEl.textContent = "Unlock staff mode above to view the simulated SMS outbox.";
+      outboxStatusEl.className = "status-message";
+      return;
+    }
+
+    outboxStatusEl.textContent = "Loading outbox...";
+    outboxStatusEl.className = "status-message";
+
+    try {
+      const res = await fetch(`${apiBase}/outbox`, {
+        headers: { "X-Staff-Passcode": passcode },
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        outboxListEl.innerHTML = "";
+        outboxOlderEl.innerHTML = "";
+        outboxStatusEl.textContent = "Unauthorized - check your staff passcode.";
+        outboxStatusEl.className = "status-message error";
+        return;
+      }
+      if (!res.ok) {
+        outboxStatusEl.textContent = data.error || `Could not load outbox (HTTP ${res.status}).`;
+        outboxStatusEl.className = "status-message error";
+        return;
+      }
+      renderOutbox(Array.isArray(data.messages) ? data.messages : []);
+    } catch (err) {
+      outboxStatusEl.textContent = `Network error (${err.message}).`;
+      outboxStatusEl.className = "status-message error";
+    }
+  }
+
+  sendAlertsBtn.addEventListener("click", async () => {
+    if (!apiBase) {
+      sendAlertsFeedback.textContent = "Set API_BASE_URL in frontend/config.js to trigger alerts.";
+      sendAlertsFeedback.className = "card-feedback error";
+      return;
+    }
+
+    const passcode = getPasscode();
+    if (!passcode) {
+      sendAlertsFeedback.textContent = "Unlock staff mode above first.";
+      sendAlertsFeedback.className = "card-feedback error";
+      return;
+    }
+
+    sendAlertsBtn.disabled = true;
+    sendAlertsFeedback.textContent = "Generating simulated alerts...";
+    sendAlertsFeedback.className = "card-feedback";
+
+    try {
+      const res = await fetch(`${apiBase}/alerts/send`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Passcode": passcode,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        sendAlertsFeedback.textContent = "Unauthorized - check your staff passcode.";
+        sendAlertsFeedback.className = "card-feedback error";
+        return;
+      }
+      if (!res.ok) {
+        sendAlertsFeedback.textContent = data.error || `Failed to send alerts (HTTP ${res.status}).`;
+        sendAlertsFeedback.className = "card-feedback error";
+        return;
+      }
+
+      const created = Number(data.created ?? 0);
+      sendAlertsFeedback.textContent = `Created ${created} simulated SMS ${
+        created === 1 ? "message" : "messages"
+      } (not sent to any phone).`;
+      sendAlertsFeedback.className = "card-feedback success";
+      loadOutbox();
+    } catch (err) {
+      sendAlertsFeedback.textContent = `Network error (${err.message}).`;
+      sendAlertsFeedback.className = "card-feedback error";
+    } finally {
+      sendAlertsBtn.disabled = false;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // TAB 4: RESCUE (Step bar, next valid action, closed cases collapsed)
+  // ---------------------------------------------------------------------------
+  function buildStepBar(currentStatus) {
+    const ol = document.createElement("ol");
+    ol.className = "step-bar";
+    ol.setAttribute("aria-label", "Report progress");
+    const currentIdx = Math.max(0, REPORT_STEPS.indexOf(currentStatus));
+
+    REPORT_STEPS.forEach((step, idx) => {
+      const li = document.createElement("li");
+      li.className = "step-item";
+      if (idx < currentIdx) {
+        li.classList.add("done");
+      } else if (idx === currentIdx) {
+        li.classList.add("current");
+        li.setAttribute("aria-current", "step");
+      }
+      li.textContent = STEP_LABELS[step];
+      ol.appendChild(li);
+
+      if (idx < REPORT_STEPS.length - 1) {
+        const sep = document.createElement("li");
+        sep.className = "step-sep";
+        sep.setAttribute("aria-hidden", "true");
+        sep.textContent = ">";
+        ol.appendChild(sep);
+      }
+    });
+
+    return ol;
   }
 
   async function updateReport(report, payload, feedbackEl, buttons) {
@@ -913,22 +1089,17 @@
       feedbackEl.className = "card-feedback error";
       return;
     }
-    const passcode = getPasscode() || passcodeInput.value;
+    const passcode = getPasscode();
     if (!passcode) {
-      feedbackEl.textContent = "Enter the staff passcode above first.";
+      feedbackEl.textContent = "Unlock staff mode above first.";
       feedbackEl.className = "card-feedback error";
       return;
-    }
-    if (!getPasscode() && passcodeInput.value) {
-      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
-      passcodeInput.value = "";
-      updatePasscodeUI();
     }
 
     buttons.forEach((b) => {
       b.disabled = true;
     });
-    feedbackEl.textContent = "Updating report…";
+    feedbackEl.textContent = "Updating report...";
     feedbackEl.className = "card-feedback";
 
     try {
@@ -942,7 +1113,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        feedbackEl.textContent = "Unauthorized — check your staff passcode.";
+        feedbackEl.textContent = "Unauthorized - check your staff passcode.";
         feedbackEl.className = "card-feedback error";
         return;
       }
@@ -962,175 +1133,230 @@
     }
   }
 
+  function buildReportCard(report) {
+    const card = document.createElement("article");
+    card.className = "report-card";
+
+    card.appendChild(buildStepBar(report.status || "new"));
+
+    const body = document.createElement("div");
+    body.className = report.photoUrl ? "report-body report-body-with-thumb" : "report-body";
+
+    if (report.photoUrl) {
+      const link = document.createElement("a");
+      link.className = "report-thumb-link";
+      link.href = report.photoUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = "Open full private photo in new tab";
+
+      const img = document.createElement("img");
+      img.className = "report-thumb";
+      img.src = report.photoUrl;
+      img.alt = "Private report photo thumbnail";
+      img.loading = "lazy";
+      link.appendChild(img);
+      body.appendChild(link);
+    }
+
+    const detailsCol = document.createElement("div");
+    detailsCol.className = "row-main";
+
+    const meta = document.createElement("div");
+    meta.className = "meta-row";
+
+    const time = document.createElement("span");
+    time.className = "updated-at";
+    time.textContent = report.createdAt ? `Reported at ${formatTime(report.createdAt)}` : "";
+    meta.appendChild(time);
+
+    if (report.mapsUrl) {
+      const mapsLink = document.createElement("a");
+      mapsLink.className = "map-link";
+      mapsLink.href = report.mapsUrl;
+      mapsLink.target = "_blank";
+      mapsLink.rel = "noopener noreferrer";
+      mapsLink.textContent = `Open in Maps (${report.lat}, ${report.lng})`;
+      meta.appendChild(mapsLink);
+    }
+
+    detailsCol.appendChild(meta);
+
+    if (report.note) {
+      const noteP = document.createElement("p");
+      noteP.className = "report-note";
+      noteP.textContent = report.note;
+      detailsCol.appendChild(noteP);
+    }
+
+    if (report.status === "closed") {
+      const closedNote = document.createElement("p");
+      closedNote.className = "updated-at";
+      closedNote.textContent = report.shelterId
+        ? `Closed - assigned to ${findShelterName(report.shelterId)}. Photo deleted.`
+        : "Closed. Photo deleted.";
+      detailsCol.appendChild(closedNote);
+    }
+
+    const feedback = document.createElement("p");
+    feedback.className = "card-feedback";
+    feedback.setAttribute("aria-live", "polite");
+
+    const actions = document.createElement("div");
+    actions.className = "person-actions";
+
+    if (report.status === "new") {
+      const verifyBtn = document.createElement("button");
+      verifyBtn.type = "button";
+      verifyBtn.className = "btn-primary";
+      verifyBtn.textContent = "Verify report";
+
+      const moreDetails = document.createElement("details");
+      moreDetails.className = "more-menu";
+      const moreSummary = document.createElement("summary");
+      moreSummary.textContent = "More";
+      const popover = document.createElement("div");
+      popover.className = "more-popover";
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "btn-danger";
+      closeBtn.textContent = "Close & delete photo";
+      popover.appendChild(closeBtn);
+      moreDetails.appendChild(moreSummary);
+      moreDetails.appendChild(popover);
+
+      verifyBtn.addEventListener("click", () => {
+        updateReport(report, { action: "verify" }, feedback, [verifyBtn, closeBtn]);
+      });
+      closeBtn.addEventListener("click", () => {
+        moreDetails.open = false;
+        updateReport(report, { action: "close" }, feedback, [verifyBtn, closeBtn]);
+      });
+
+      actions.appendChild(verifyBtn);
+      actions.appendChild(moreDetails);
+    } else if (report.status === "verified") {
+      const shelterSelect = document.createElement("select");
+      shelterSelect.className = "shelter-select";
+      shelterSelect.setAttribute("aria-label", "Select shelter to assign");
+
+      const sortedShelters = [...loadedShelters].sort(
+        (a, b) => Number(b.freeBeds || 0) - Number(a.freeBeds || 0)
+      );
+      sortedShelters.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.shelterId;
+        opt.textContent = `${s.name} (${s.freeBeds} free)`;
+        shelterSelect.appendChild(opt);
+      });
+
+      const assignBtn = document.createElement("button");
+      assignBtn.type = "button";
+      assignBtn.className = "btn-primary";
+      assignBtn.textContent = "Assign shelter";
+
+      const moreDetails = document.createElement("details");
+      moreDetails.className = "more-menu";
+      const moreSummary = document.createElement("summary");
+      moreSummary.textContent = "More";
+      const popover = document.createElement("div");
+      popover.className = "more-popover";
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "btn-danger";
+      closeBtn.textContent = "Close & delete photo";
+      popover.appendChild(closeBtn);
+      moreDetails.appendChild(moreSummary);
+      moreDetails.appendChild(popover);
+
+      assignBtn.addEventListener("click", () => {
+        if (!shelterSelect.value) {
+          feedback.textContent = "Select a shelter first.";
+          feedback.className = "card-feedback error";
+          return;
+        }
+        updateReport(
+          report,
+          { action: "assign", shelterId: shelterSelect.value },
+          feedback,
+          [assignBtn, closeBtn]
+        );
+      });
+      closeBtn.addEventListener("click", () => {
+        moreDetails.open = false;
+        updateReport(report, { action: "close" }, feedback, [assignBtn, closeBtn]);
+      });
+
+      actions.appendChild(shelterSelect);
+      actions.appendChild(assignBtn);
+      actions.appendChild(moreDetails);
+    } else if (report.status === "assigned") {
+      const assignedLabel = document.createElement("span");
+      assignedLabel.className = "staying-label";
+      assignedLabel.textContent = `Assigned to ${findShelterName(report.shelterId)}`;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "btn-primary";
+      closeBtn.textContent = "Close & delete photo";
+
+      closeBtn.addEventListener("click", () => {
+        updateReport(report, { action: "close" }, feedback, [closeBtn]);
+      });
+
+      actions.appendChild(assignedLabel);
+      actions.appendChild(closeBtn);
+    }
+
+    if (actions.childElementCount > 0) {
+      detailsCol.appendChild(actions);
+    }
+    detailsCol.appendChild(feedback);
+
+    body.appendChild(detailsCol);
+    card.appendChild(body);
+    return card;
+  }
+
   function renderReports(reports) {
     loadedReports = reports;
+    updateSummary();
     reportsListEl.innerHTML = "";
+    reportsClosedEl.innerHTML = "";
+
     if (!reports.length) {
       reportsStatusEl.textContent = "No reports yet.";
       reportsStatusEl.className = "status-message";
       return;
     }
 
-    reportsStatusEl.textContent = `Showing ${reports.length} ${reports.length === 1 ? "report" : "reports"} (newest first).`;
-    reportsStatusEl.className = "status-message";
+    const openReports = reports.filter((r) => r.status !== "closed");
+    const closedReports = reports.filter((r) => r.status === "closed");
 
-    reports.forEach((report) => {
-      const card = document.createElement("article");
-      card.className = "report-card";
+    if (openReports.length) {
+      reportsStatusEl.textContent = `${openReports.length} open ${
+        openReports.length === 1 ? "report" : "reports"
+      } needing action.`;
+      reportsStatusEl.className = "status-message";
+      openReports.forEach((r) => reportsListEl.appendChild(buildReportCard(r)));
+    } else {
+      reportsStatusEl.textContent = "No open reports right now.";
+      reportsStatusEl.className = "status-message";
+    }
 
-      const top = document.createElement("div");
-      top.className = "person-top";
+    if (closedReports.length) {
+      const details = document.createElement("details");
+      details.className = "collapse-group";
+      const summary = document.createElement("summary");
+      summary.textContent = `Closed cases (${closedReports.length})`;
+      details.appendChild(summary);
 
-      const meta = document.createElement("div");
-      meta.className = "meta-row";
-
-      const statusTag = document.createElement("span");
-      statusTag.className = reportStatusClass(report.status);
-      statusTag.textContent = report.status || "new";
-      meta.appendChild(statusTag);
-
-      if (report.mapsUrl) {
-        const mapsLink = document.createElement("a");
-        mapsLink.className = "map-link";
-        mapsLink.href = report.mapsUrl;
-        mapsLink.target = "_blank";
-        mapsLink.rel = "noopener noreferrer";
-        mapsLink.textContent = `Open in Maps (${report.lat}, ${report.lng}) →`;
-        meta.appendChild(mapsLink);
-      }
-
-      const time = document.createElement("span");
-      time.className = "updated-at";
-      time.textContent = report.createdAt
-        ? formatUpdatedAt(report.createdAt).replace(/^Updated /, "")
-        : "";
-
-      top.appendChild(meta);
-      top.appendChild(time);
-      card.appendChild(top);
-
-      if (report.note) {
-        const noteP = document.createElement("p");
-        noteP.className = "report-note";
-        noteP.textContent = report.note;
-        card.appendChild(noteP);
-      }
-
-      if (report.photoUrl) {
-        const img = document.createElement("img");
-        img.className = "report-photo";
-        img.src = report.photoUrl;
-        img.alt = "Private report photo (short-lived link)";
-        img.loading = "lazy";
-        card.appendChild(img);
-      } else if (report.status === "closed") {
-        const deletedNote = document.createElement("p");
-        deletedNote.className = "updated-at";
-        deletedNote.textContent = "Photo deleted when case closed.";
-        card.appendChild(deletedNote);
-      }
-
-      const feedback = document.createElement("p");
-      feedback.className = "card-feedback";
-      feedback.setAttribute("aria-live", "polite");
-
-      const actions = document.createElement("div");
-      actions.className = "person-actions";
-
-      if (report.status === "new") {
-        const verifyBtn = document.createElement("button");
-        verifyBtn.type = "button";
-        verifyBtn.className = "btn-primary";
-        verifyBtn.textContent = "Verify";
-
-        const closeBtn = document.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.className = "btn-danger";
-        closeBtn.textContent = "Close & delete photo";
-
-        verifyBtn.addEventListener("click", () => {
-          updateReport(report, { action: "verify" }, feedback, [verifyBtn, closeBtn]);
-        });
-        closeBtn.addEventListener("click", () => {
-          updateReport(report, { action: "close" }, feedback, [verifyBtn, closeBtn]);
-        });
-
-        actions.appendChild(verifyBtn);
-        actions.appendChild(closeBtn);
-      } else if (report.status === "verified") {
-        const shelterSelect = document.createElement("select");
-        shelterSelect.className = "shelter-select";
-        shelterSelect.setAttribute("aria-label", "Select shelter to assign");
-
-        const sortedShelters = [...loadedShelters].sort(
-          (a, b) => Number(b.freeBeds || 0) - Number(a.freeBeds || 0)
-        );
-        sortedShelters.forEach((s) => {
-          const opt = document.createElement("option");
-          opt.value = s.shelterId;
-          opt.textContent = `${s.name} (${s.freeBeds} free)`;
-          shelterSelect.appendChild(opt);
-        });
-
-        const assignBtn = document.createElement("button");
-        assignBtn.type = "button";
-        assignBtn.className = "btn-primary";
-        assignBtn.textContent = "Assign shelter";
-
-        const closeBtn = document.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.className = "btn-danger";
-        closeBtn.textContent = "Close & delete photo";
-
-        assignBtn.addEventListener("click", () => {
-          if (!shelterSelect.value) {
-            feedback.textContent = "Select a shelter first.";
-            feedback.className = "card-feedback error";
-            return;
-          }
-          updateReport(
-            report,
-            { action: "assign", shelterId: shelterSelect.value },
-            feedback,
-            [assignBtn, closeBtn]
-          );
-        });
-        closeBtn.addEventListener("click", () => {
-          updateReport(report, { action: "close" }, feedback, [assignBtn, closeBtn]);
-        });
-
-        actions.appendChild(shelterSelect);
-        actions.appendChild(assignBtn);
-        actions.appendChild(closeBtn);
-      } else if (report.status === "assigned") {
-        const assignedLabel = document.createElement("span");
-        assignedLabel.className = "staying-label";
-        assignedLabel.textContent = `Assigned to ${findShelterName(report.shelterId)}`;
-
-        const closeBtn = document.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.className = "btn-danger";
-        closeBtn.textContent = "Close & delete photo";
-
-        closeBtn.addEventListener("click", () => {
-          updateReport(report, { action: "close" }, feedback, [closeBtn]);
-        });
-
-        actions.appendChild(assignedLabel);
-        actions.appendChild(closeBtn);
-      } else if (report.status === "closed") {
-        const closedLabel = document.createElement("span");
-        closedLabel.className = "updated-at";
-        closedLabel.textContent = report.shelterId
-          ? `Closed · assigned to ${findShelterName(report.shelterId)}`
-          : "Case closed.";
-        actions.appendChild(closedLabel);
-      }
-
-      card.appendChild(actions);
-      card.appendChild(feedback);
-      reportsListEl.appendChild(card);
-    });
+      const body = document.createElement("div");
+      body.className = "collapse-group-body";
+      closedReports.forEach((r) => body.appendChild(buildReportCard(r)));
+      details.appendChild(body);
+      reportsClosedEl.appendChild(details);
+    }
   }
 
   async function loadReports() {
@@ -1142,12 +1368,14 @@
     const passcode = getPasscode();
     if (!passcode) {
       reportsListEl.innerHTML = "";
-      reportsStatusEl.textContent = "Enter the staff passcode above to view incoming reports.";
+      reportsClosedEl.innerHTML = "";
+      reportsStatusEl.textContent = "Unlock staff mode above to view incoming reports.";
       reportsStatusEl.className = "status-message";
+      updateSummary();
       return;
     }
 
-    reportsStatusEl.textContent = "Loading reports…";
+    reportsStatusEl.textContent = "Loading reports...";
     reportsStatusEl.className = "status-message";
 
     try {
@@ -1158,7 +1386,8 @@
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         reportsListEl.innerHTML = "";
-        reportsStatusEl.textContent = "Unauthorized — check your staff passcode.";
+        reportsClosedEl.innerHTML = "";
+        reportsStatusEl.textContent = "Unauthorized - check your staff passcode.";
         reportsStatusEl.className = "status-message error";
         return;
       }
@@ -1174,11 +1403,42 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Load Shelters & Boot
+  // ---------------------------------------------------------------------------
+  async function loadShelters() {
+    setStatus("Loading shelters...");
+    listEl.innerHTML = "";
+    const endpoint = apiBase ? `${apiBase}/shelters` : "../seed/shelters.json";
+    try {
+      const res = await fetch(endpoint, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const shelters = Array.isArray(data.shelters) ? data.shelters : [];
+      shelters.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      loadedShelters = shelters;
+      populateAreaOptions(shelters);
+      renderShelters(shelters);
+      updateSummary();
+      if (loadedPeople.length) {
+        renderPeople(loadedPeople);
+      }
+      if (loadedReports.length) {
+        renderReports(loadedReports);
+      }
+    } catch (err) {
+      setStatus(`Could not load shelters (${err.message}).`, true);
+    }
+  }
+
   updatePasscodeUI();
+  activateTab(getTabFromHash(), false);
+
   refreshBtn.addEventListener("click", loadShelters);
   refreshPeopleBtn.addEventListener("click", loadPeople);
   refreshOutboxBtn.addEventListener("click", loadOutbox);
   refreshReportsBtn.addEventListener("click", loadReports);
+
   loadShelters();
   loadPeople();
   loadOutbox();
