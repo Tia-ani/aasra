@@ -23,6 +23,7 @@
       </div>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="index.html" class="nav-link">Shelters</a>
+        <a href="report.html" class="nav-link">Report</a>
         <a href="staff.html" class="nav-link active" aria-current="page">Staff</a>
       </nav>
     </div>
@@ -135,6 +136,19 @@
       <p id="send-alerts-feedback" class="card-feedback" aria-live="polite"></p>
       <p id="outbox-status" class="status-message" aria-live="polite"></p>
       <div id="outbox-list" class="shelter-list"></div>
+    </section>
+
+    <section class="section-divider" aria-label="Rescue team reports">
+      <div class="controls-header">
+        <h2>Rescue Team — Reports</h2>
+        <button id="refresh-reports-btn" class="btn-secondary" type="button">Refresh</button>
+      </div>
+      <p class="test-only-note">
+        <strong>Simulated rescue team: prototype, not connected to DUSIB.</strong>
+        Verify every photo report before assigning a shelter. Closing a case deletes the private photo from S3.
+      </p>
+      <p id="reports-status" class="status-message" aria-live="polite"></p>
+      <div id="reports-list" class="shelter-list"></div>
     </section>
   </main>
 

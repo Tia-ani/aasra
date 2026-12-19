@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aasra · Report Someone in Need</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="prototype-banner" role="banner">
+    <strong>Prototype. For real help call <a href="tel:14461">14461</a> (<a href="tel:112">112</a> in a medical emergency).</strong>
+    <span>Not connected to DUSIB or real rescue teams.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="logo.png" alt="Aasra logo" class="logo" width="48" height="48" />
+        <div>
+          <h1>Aasra · आसरा</h1>
+          <p class="tagline">Report someone who needs shelter</p>
+        </div>
+      </div>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html" class="nav-link">Shelters</a>
+        <a href="report.html" class="nav-link active" aria-current="page">Report</a>
+        <a href="staff.html" class="nav-link">Staff</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="notice-card" aria-label="Prototype and privacy notice">
+      <p>
+        <strong>Ask first</strong>, if it is safe, whether they would like help.
+        <strong>Prototype. For real help call <a href="tel:14461">14461</a> (<a href="tel:112">112</a> in a medical emergency).</strong>
+      </p>
+      <p class="data-source">
+        <strong>Privacy:</strong> Please avoid faces. Photos are private and deleted when the case closes. No personal info about you is stored.
+      </p>
+    </section>
+
+    <section class="form-card" aria-label="Report form">
+      <h2 class="form-title">Send a location &amp; photo report</h2>
+      <p class="test-only-note">
+        Please avoid faces. Photos are private and deleted when the case closes. Every report is verified by a person before dispatch.
+      </p>
+
+      <form id="report-form" class="register-form" autocomplete="off">
+        <div class="field">
+          <span>1. Photo (JPEG or PNG, max 3 MB)</span>
+          <input
+            id="report-photo"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            required
+          />
+          <p class="helper-text">Opens your rear camera on mobile. Please avoid capturing faces.</p>
+          <img id="photo-preview" class="photo-preview" alt="Selected photo preview" hidden />
+        </div>
+
+        <div class="field">
+          <span>2. Location (Delhi area required)</span>
+          <div class="header-actions">
+            <button id="locate-btn" type="button" class="btn-secondary">Use my current location</button>
+          </div>
+          <p id="location-status" class="helper-text" aria-live="polite">
+            Tap "Use my current location" to attach GPS coordinates.
+          </p>
+          <div class="coord-row">
+            <label class="field coord-field">
+              <span>Latitude</span>
+              <input id="report-lat" type="number" step="any" placeholder="28.6577" required />
+            </label>
+            <label class="field coord-field">
+              <span>Longitude</span>
+              <input id="report-lng" type="number" step="any" placeholder="77.2181" required />
+            </label>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>3. Optional note (landmark, blanket needed, etc. — max 200 chars)</span>
+          <textarea
+            id="report-note"
+            rows="3"
+            maxlength="200"
+            placeholder="e.g. Near Lahori Gate metro pillar, elderly person sitting outside"
+          ></textarea>
+          <span id="note-counter" class="helper-text">0 / 200</span>
+        </label>
+
+        <button id="report-submit-btn" type="submit" class="btn-primary">Submit report</button>
+        <p id="report-feedback" class="card-feedback" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Prototype. For real help call <a href="tel:14461">14461</a> (<a href="tel:112">112</a> in a medical emergency).</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="report.js"></script>
+</body>
+</html>

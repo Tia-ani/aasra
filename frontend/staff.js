@@ -29,8 +29,13 @@
   const outboxStatusEl = document.getElementById("outbox-status");
   const outboxListEl = document.getElementById("outbox-list");
 
+  const refreshReportsBtn = document.getElementById("refresh-reports-btn");
+  const reportsStatusEl = document.getElementById("reports-status");
+  const reportsListEl = document.getElementById("reports-list");
+
   let loadedShelters = [];
   let loadedPeople = [];
+  let loadedReports = [];
 
   function getPasscode() {
     return sessionStorage.getItem(PASSCODE_KEY) || "";
@@ -56,6 +61,7 @@
     updatePasscodeUI();
     loadPeople();
     loadOutbox();
+    loadReports();
   });
 
   clearPasscodeBtn.addEventListener("click", () => {
@@ -70,6 +76,9 @@
     morningResetFeedback.textContent = "";
     outboxStatusEl.textContent = "Enter the staff passcode above to view the simulated SMS outbox.";
     outboxStatusEl.className = "status-message";
+    reportsListEl.innerHTML = "";
+    reportsStatusEl.textContent = "Enter the staff passcode above to view incoming reports.";
+    reportsStatusEl.className = "status-message";
   });
 
   function setStatus(message, isError = false) {
@@ -822,6 +831,9 @@
       if (loadedPeople.length) {
         renderPeople(loadedPeople);
       }
+      if (loadedReports.length) {
+        renderReports(loadedReports);
+      }
     } catch (err) {
       setStatus(`Could not load shelters (${err.message}).`, true);
     }
@@ -885,11 +897,288 @@
     }
   });
 
+  function reportStatusClass(status) {
+    if (status === "new") return "tag tag-warn";
+    if (status === "verified") return "tag tag-sheltered";
+    if (status === "assigned") return "tag tag-ok";
+    if (status === "closed") return "tag";
+    return "tag";
+  }
+
+  async function updateReport(report, payload, feedbackEl, buttons) {
+    if (!apiBase) {
+      feedbackEl.textContent = "Set API_BASE_URL in frontend/config.js to update reports.";
+      feedbackEl.className = "card-feedback error";
+      return;
+    }
+    const passcode = getPasscode() || passcodeInput.value;
+    if (!passcode) {
+      feedbackEl.textContent = "Enter the staff passcode above first.";
+      feedbackEl.className = "card-feedback error";
+      return;
+    }
+    if (!getPasscode() && passcodeInput.value) {
+      sessionStorage.setItem(PASSCODE_KEY, passcodeInput.value);
+      passcodeInput.value = "";
+      updatePasscodeUI();
+    }
+
+    buttons.forEach((b) => {
+      b.disabled = true;
+    });
+    feedbackEl.textContent = "Updating report…";
+    feedbackEl.className = "card-feedback";
+
+    try {
+      const res = await fetch(`${apiBase}/reports/${encodeURIComponent(report.reportId)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Staff-Passcode": passcode,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        feedbackEl.textContent = "Unauthorized — check your staff passcode.";
+        feedbackEl.className = "card-feedback error";
+        return;
+      }
+      if (!res.ok) {
+        feedbackEl.textContent = data.error || `Update failed (HTTP ${res.status}).`;
+        feedbackEl.className = "card-feedback error";
+        return;
+      }
+      await Promise.all([loadShelters(), loadReports()]);
+    } catch (err) {
+      feedbackEl.textContent = `Network error (${err.message}).`;
+      feedbackEl.className = "card-feedback error";
+    } finally {
+      buttons.forEach((b) => {
+        b.disabled = false;
+      });
+    }
+  }
+
+  function renderReports(reports) {
+    loadedReports = reports;
+    reportsListEl.innerHTML = "";
+    if (!reports.length) {
+      reportsStatusEl.textContent = "No reports yet.";
+      reportsStatusEl.className = "status-message";
+      return;
+    }
+
+    reportsStatusEl.textContent = `Showing ${reports.length} ${reports.length === 1 ? "report" : "reports"} (newest first).`;
+    reportsStatusEl.className = "status-message";
+
+    reports.forEach((report) => {
+      const card = document.createElement("article");
+      card.className = "report-card";
+
+      const top = document.createElement("div");
+      top.className = "person-top";
+
+      const meta = document.createElement("div");
+      meta.className = "meta-row";
+
+      const statusTag = document.createElement("span");
+      statusTag.className = reportStatusClass(report.status);
+      statusTag.textContent = report.status || "new";
+      meta.appendChild(statusTag);
+
+      if (report.mapsUrl) {
+        const mapsLink = document.createElement("a");
+        mapsLink.className = "map-link";
+        mapsLink.href = report.mapsUrl;
+        mapsLink.target = "_blank";
+        mapsLink.rel = "noopener noreferrer";
+        mapsLink.textContent = `Open in Maps (${report.lat}, ${report.lng}) →`;
+        meta.appendChild(mapsLink);
+      }
+
+      const time = document.createElement("span");
+      time.className = "updated-at";
+      time.textContent = report.createdAt
+        ? formatUpdatedAt(report.createdAt).replace(/^Updated /, "")
+        : "";
+
+      top.appendChild(meta);
+      top.appendChild(time);
+      card.appendChild(top);
+
+      if (report.note) {
+        const noteP = document.createElement("p");
+        noteP.className = "report-note";
+        noteP.textContent = report.note;
+        card.appendChild(noteP);
+      }
+
+      if (report.photoUrl) {
+        const img = document.createElement("img");
+        img.className = "report-photo";
+        img.src = report.photoUrl;
+        img.alt = "Private report photo (short-lived link)";
+        img.loading = "lazy";
+        card.appendChild(img);
+      } else if (report.status === "closed") {
+        const deletedNote = document.createElement("p");
+        deletedNote.className = "updated-at";
+        deletedNote.textContent = "Photo deleted when case closed.";
+        card.appendChild(deletedNote);
+      }
+
+      const feedback = document.createElement("p");
+      feedback.className = "card-feedback";
+      feedback.setAttribute("aria-live", "polite");
+
+      const actions = document.createElement("div");
+      actions.className = "person-actions";
+
+      if (report.status === "new") {
+        const verifyBtn = document.createElement("button");
+        verifyBtn.type = "button";
+        verifyBtn.className = "btn-primary";
+        verifyBtn.textContent = "Verify";
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn-danger";
+        closeBtn.textContent = "Close & delete photo";
+
+        verifyBtn.addEventListener("click", () => {
+          updateReport(report, { action: "verify" }, feedback, [verifyBtn, closeBtn]);
+        });
+        closeBtn.addEventListener("click", () => {
+          updateReport(report, { action: "close" }, feedback, [verifyBtn, closeBtn]);
+        });
+
+        actions.appendChild(verifyBtn);
+        actions.appendChild(closeBtn);
+      } else if (report.status === "verified") {
+        const shelterSelect = document.createElement("select");
+        shelterSelect.className = "shelter-select";
+        shelterSelect.setAttribute("aria-label", "Select shelter to assign");
+
+        const sortedShelters = [...loadedShelters].sort(
+          (a, b) => Number(b.freeBeds || 0) - Number(a.freeBeds || 0)
+        );
+        sortedShelters.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.shelterId;
+          opt.textContent = `${s.name} (${s.freeBeds} free)`;
+          shelterSelect.appendChild(opt);
+        });
+
+        const assignBtn = document.createElement("button");
+        assignBtn.type = "button";
+        assignBtn.className = "btn-primary";
+        assignBtn.textContent = "Assign shelter";
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn-danger";
+        closeBtn.textContent = "Close & delete photo";
+
+        assignBtn.addEventListener("click", () => {
+          if (!shelterSelect.value) {
+            feedback.textContent = "Select a shelter first.";
+            feedback.className = "card-feedback error";
+            return;
+          }
+          updateReport(
+            report,
+            { action: "assign", shelterId: shelterSelect.value },
+            feedback,
+            [assignBtn, closeBtn]
+          );
+        });
+        closeBtn.addEventListener("click", () => {
+          updateReport(report, { action: "close" }, feedback, [assignBtn, closeBtn]);
+        });
+
+        actions.appendChild(shelterSelect);
+        actions.appendChild(assignBtn);
+        actions.appendChild(closeBtn);
+      } else if (report.status === "assigned") {
+        const assignedLabel = document.createElement("span");
+        assignedLabel.className = "staying-label";
+        assignedLabel.textContent = `Assigned to ${findShelterName(report.shelterId)}`;
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn-danger";
+        closeBtn.textContent = "Close & delete photo";
+
+        closeBtn.addEventListener("click", () => {
+          updateReport(report, { action: "close" }, feedback, [closeBtn]);
+        });
+
+        actions.appendChild(assignedLabel);
+        actions.appendChild(closeBtn);
+      } else if (report.status === "closed") {
+        const closedLabel = document.createElement("span");
+        closedLabel.className = "updated-at";
+        closedLabel.textContent = report.shelterId
+          ? `Closed · assigned to ${findShelterName(report.shelterId)}`
+          : "Case closed.";
+        actions.appendChild(closedLabel);
+      }
+
+      card.appendChild(actions);
+      card.appendChild(feedback);
+      reportsListEl.appendChild(card);
+    });
+  }
+
+  async function loadReports() {
+    if (!apiBase) {
+      reportsStatusEl.textContent = "Set API_BASE_URL in frontend/config.js to view reports.";
+      reportsStatusEl.className = "status-message";
+      return;
+    }
+    const passcode = getPasscode();
+    if (!passcode) {
+      reportsListEl.innerHTML = "";
+      reportsStatusEl.textContent = "Enter the staff passcode above to view incoming reports.";
+      reportsStatusEl.className = "status-message";
+      return;
+    }
+
+    reportsStatusEl.textContent = "Loading reports…";
+    reportsStatusEl.className = "status-message";
+
+    try {
+      const res = await fetch(`${apiBase}/reports`, {
+        headers: { "X-Staff-Passcode": passcode },
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        reportsListEl.innerHTML = "";
+        reportsStatusEl.textContent = "Unauthorized — check your staff passcode.";
+        reportsStatusEl.className = "status-message error";
+        return;
+      }
+      if (!res.ok) {
+        reportsStatusEl.textContent = data.error || `Could not load reports (HTTP ${res.status}).`;
+        reportsStatusEl.className = "status-message error";
+        return;
+      }
+      renderReports(Array.isArray(data.reports) ? data.reports : []);
+    } catch (err) {
+      reportsStatusEl.textContent = `Network error (${err.message}).`;
+      reportsStatusEl.className = "status-message error";
+    }
+  }
+
   updatePasscodeUI();
   refreshBtn.addEventListener("click", loadShelters);
   refreshPeopleBtn.addEventListener("click", loadPeople);
   refreshOutboxBtn.addEventListener("click", loadOutbox);
+  refreshReportsBtn.addEventListener("click", loadReports);
   loadShelters();
   loadPeople();
   loadOutbox();
+  loadReports();
 })();

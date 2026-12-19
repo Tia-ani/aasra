@@ -58,6 +58,15 @@ Resources:
         'POST /reset/morning':
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
+        'POST /reports':
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 1
+        'GET /reports':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
+        'PATCH /reports/{id}':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
 
   SheltersTable:
     Type: AWS::DynamoDB::Table
@@ -94,6 +103,41 @@ Resources:
       TimeToLiveSpecification:
         AttributeName: expiresAt
         Enabled: true
+
+  ReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: reportId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: reportId
+          KeyType: HASH
+
+  PhotosBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods:
+              - POST
+              - GET
+            AllowedOrigins:
+              - '*'
+            AllowedHeaders:
+              - '*'
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteReportPhotosAfter7Days
+            Status: Enabled
+            ExpirationInDays: 7
 
   GetSheltersFunction:
     Type: AWS::Serverless::Function
@@ -303,6 +347,98 @@ Resources:
             Path: /reset/morning
             Method: POST
 
+  CreateReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/create_report/
+      Handler: app.lambda_handler
+      Description: Public endpoint creating a report and returning a 5-min pre-signed S3 POST (max 3 MB)
+      Environment:
+        Variables:
+          REPORTS_TABLE: !Ref ReportsTable
+          PHOTOS_BUCKET: !Ref PhotosBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt ReportsTable.Arn
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub "${PhotosBucket.Arn}/*"
+      Events:
+        CreateReport:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /reports
+            Method: POST
+
+  ListReportsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/list_reports/
+      Handler: app.lambda_handler
+      Description: Staff endpoint returning reports newest first with short-lived signed photo links
+      Environment:
+        Variables:
+          REPORTS_TABLE: !Ref ReportsTable
+          PHOTOS_BUCKET: !Ref PhotosBucket
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+              Resource: !GetAtt ReportsTable.Arn
+            - Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub "${PhotosBucket.Arn}/*"
+      Events:
+        ListReports:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /reports
+            Method: GET
+
+  UpdateReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/update_report/
+      Handler: app.lambda_handler
+      Description: Staff endpoint for verify, assign (atomic bed decrement), and close (delete photo)
+      Environment:
+        Variables:
+          REPORTS_TABLE: !Ref ReportsTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          PHOTOS_BUCKET: !Ref PhotosBucket
+          STAFF_PASSCODE: !Ref StaffPasscode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt ReportsTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action:
+                - s3:DeleteObject
+              Resource: !Sub "${PhotosBucket.Arn}/*"
+      Events:
+        UpdateReport:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AasraApi
+            Path: /reports/{id}
+            Method: PATCH
+
   FrontendBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -354,6 +490,12 @@ Outputs:
   OutboxTableName:
     Description: DynamoDB table name for simulated SMS outbox
     Value: !Ref OutboxTable
+  ReportsTableName:
+    Description: DynamoDB table name for passer-by reports
+    Value: !Ref ReportsTable
+  PhotosBucketName:
+    Description: Private S3 bucket holding report photos (deleted on close, 7-day lifecycle)
+    Value: !Ref PhotosBucket
   FrontendBucketName:
     Description: Private S3 bucket holding static frontend files
     Value: !Ref FrontendBucket
