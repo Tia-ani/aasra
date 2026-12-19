@@ -16,10 +16,10 @@
     statusEl.className = isError ? "status-message error" : "status-message";
   }
 
-  function bedClass(freeBeds) {
-    if (freeBeds <= 0) return "beds-none";
-    if (freeBeds < 5) return "beds-low";
-    return "beds-high";
+  function bedStatus(freeBeds) {
+    if (freeBeds <= 0) return { cls: "beds-none", label: "Full" };
+    if (freeBeds <= 5) return { cls: "beds-low", label: "Few beds" };
+    return { cls: "beds-high", label: "Beds free" };
   }
 
   function renderFilters() {
@@ -87,13 +87,14 @@
       info.appendChild(name);
       info.appendChild(meta);
 
+      const statusInfo = bedStatus(freeBeds);
       const badge = document.createElement("div");
-      badge.className = `beds-badge ${bedClass(freeBeds)}`;
-      badge.setAttribute("aria-label", `${freeBeds} simulated free beds`);
+      badge.className = `beds-badge ${statusInfo.cls}`;
+      badge.setAttribute("aria-label", `${freeBeds} simulated free beds — ${statusInfo.label}`);
       const count = document.createElement("strong");
       count.textContent = String(freeBeds);
       const label = document.createElement("span");
-      label.textContent = freeBeds === 1 ? "bed free" : "beds free";
+      label.textContent = statusInfo.label;
       const simTag = document.createElement("small");
       simTag.textContent = "simulated";
       badge.appendChild(count);
