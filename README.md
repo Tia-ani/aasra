@@ -48,18 +48,20 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 
 | Part | AWS service |
 |---|---|
-| Web app | S3 + CloudFront |
+| Web app | S3 (private) + API Gateway + Lambda |
 | API | API Gateway (HTTP API) |
 | Logic | Lambda (Python) |
 | Data | DynamoDB |
 | Photos | S3 (private bucket, pre-signed links) |
 | Text messages | Simulated outbox (DynamoDB) |
-| Nightly trigger | EventBridge |
+| Nightly & morning triggers | EventBridge |
 | Infrastructure | AWS SAM, region ap-southeast-2 (Sydney) |
 
 ```
+Browser → API Gateway (HTTPS) → Lambda (read-only) → S3 (private frontend)
 Staff screen → API Gateway → Lambda → DynamoDB
 EventBridge (nightly) / manual trigger → Lambda (send_alerts) → DynamoDB (Simulated outbox)
+EventBridge (morning) / manual trigger → Lambda (morning_reset) → DynamoDB
 Staff outbox screen → API Gateway → Lambda → DynamoDB (Simulated outbox)
 Report form → API Gateway → Lambda → DynamoDB
 Report form → pre-signed link → S3 (private photos)
@@ -89,6 +91,7 @@ We planned to text bed alerts to people using Amazon SNS. SMS is not supported o
 ## Limitations
 
 - SMS alerts are simulated in an on-screen outbox because SMS is not supported on our AWS Free plan project. There is no reply or "STOP" option; staff handle opt-outs.
+- CloudFront is blocked on new AWS Free plan accounts pending manual account verification, so the frontend is served over HTTPS from a private S3 bucket through API Gateway and a read-only Lambda.
 - Sending at scale in India needs DLT registration.
 - Staff access uses one shared passcode, checked in Lambda. This is a prototype shortcut, not production-grade authentication.
 - A browser cannot fully stop gallery uploads, so every report is checked by a person before action.
@@ -100,7 +103,7 @@ _Setup steps will be added with the code._
 
 ## Demo
 
-- **Live app:** _URL coming soon._
+- **Live app:** https://3svdcve9uk.execute-api.ap-southeast-2.amazonaws.com/prod/
 - **Video:** _link coming soon._
 
 ## AI tools used

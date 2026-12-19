@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sync frontend/ to the private S3 bucket and invalidate CloudFront cache.
+# Sync frontend/ to the private S3 bucket (served over HTTPS via API Gateway + Lambda).
 set -euo pipefail
 
 STACK_NAME="${1:-aasra}"
@@ -16,7 +16,6 @@ get_output() {
 }
 
 BUCKET="$(get_output FrontendBucketName)"
-DIST_ID="$(get_output CloudFrontDistributionId)"
 APP_URL="$(get_output PublicAppUrl)"
 
 if [[ -z "$BUCKET" || "$BUCKET" == "None" ]]; then
@@ -24,19 +23,10 @@ if [[ -z "$BUCKET" || "$BUCKET" == "None" ]]; then
   exit 1
 fi
 
-echo "Uploading frontend/ to s3://$BUCKET ..."
+echo "Uploading frontend/ to private bucket s3://$BUCKET ..."
 aws s3 sync frontend/ "s3://$BUCKET/" \
   --delete \
-  --cache-control "no-cache" \
   --region "$REGION" \
   --profile "$PROFILE"
-
-if [[ -n "$DIST_ID" && "$DIST_ID" != "None" ]]; then
-  echo "Invalidating CloudFront distribution $DIST_ID ..."
-  aws cloudfront create-invalidation \
-    --distribution-id "$DIST_ID" \
-    --paths "/*" \
-    --profile "$PROFILE" >/dev/null
-fi
 
 echo "Done! Public app URL: $APP_URL"
