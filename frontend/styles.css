@@ -1036,9 +1036,25 @@ body {
   }
 
   .person-row {
-    grid-template-columns: minmax(200px, 1.1fr) minmax(260px, 1.4fr) auto;
+    grid-template-columns: minmax(190px, 240px) minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.85rem;
+  }
+
+  .person-row .person-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .person-row .shelter-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 380px;
+  }
+
+  .person-row .person-actions button {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 }
 
