@@ -233,12 +233,23 @@
       top.appendChild(info);
       top.appendChild(badge);
 
-      const address = document.createElement("p");
-      address.className = "shelter-address";
-      address.textContent = shelter.address;
+      card.appendChild(top);
+
+      // Avoid repeating address when it is identical to the shelter name (plus ", Delhi")
+      const normName = (shelter.name || "").trim().toLowerCase();
+      const normAddr = (shelter.address || "")
+        .trim()
+        .toLowerCase()
+        .replace(/,\s*delhi$/, "");
+      if (shelter.address && normAddr && normAddr !== normName) {
+        const address = document.createElement("p");
+        address.className = "shelter-address";
+        address.textContent = shelter.address;
+        card.appendChild(address);
+      }
 
       const footer = document.createElement("div");
-      footer.className = "card-footer";
+      footer.className = "card-inline-footer";
 
       const capText = document.createElement("span");
       capText.textContent = `Capacity: ${capacity} (DUSIB)`;
@@ -252,12 +263,10 @@
         )}`;
         mapLink.target = "_blank";
         mapLink.rel = "noopener noreferrer";
-        mapLink.textContent = "Open in Maps →";
+        mapLink.textContent = "Open in Maps";
         footer.appendChild(mapLink);
       }
 
-      card.appendChild(top);
-      card.appendChild(address);
       card.appendChild(footer);
       listEl.appendChild(card);
     });

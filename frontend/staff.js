@@ -14,9 +14,12 @@
   const apiBase = (config.API_BASE_URL || "").replace(/\/+$/, "");
 
   // Header & auth elements
-  const passcodeCard = document.getElementById("passcode-card");
+  const signinWrap = document.getElementById("signin-wrap");
+  const staffWorkspace = document.getElementById("staff-workspace");
   const passcodeForm = document.getElementById("passcode-form");
   const passcodeInput = document.getElementById("passcode-input");
+  const signinBtn = document.getElementById("signin-btn");
+  const signinFeedback = document.getElementById("signin-feedback");
   const staffModeChip = document.getElementById("staff-mode-chip");
   const lockBtn = document.getElementById("lock-btn");
 
@@ -74,54 +77,110 @@
   let loadedReports = [];
 
   // ---------------------------------------------------------------------------
-  // Passcode & Lock state
+  // Passcode Gate & Lock state (no staff data loaded before validated sign-in)
   // ---------------------------------------------------------------------------
+  let isSignedIn = false;
+
   function getPasscode() {
     return sessionStorage.getItem(PASSCODE_KEY) || "";
   }
 
-  function updatePasscodeUI() {
-    const unlocked = Boolean(getPasscode());
-    passcodeCard.hidden = unlocked;
-    staffModeChip.hidden = !unlocked;
+  function showSignedOutView(errorMessage = "") {
+    isSignedIn = false;
+    signinWrap.hidden = false;
+    staffWorkspace.hidden = true;
+    staffModeChip.hidden = true;
+
+    loadedShelters = [];
+    loadedPeople = [];
+    loadedReports = [];
+
+    listEl.innerHTML = "";
+    peopleListEl.innerHTML = "";
+    outboxListEl.innerHTML = "";
+    outboxOlderEl.innerHTML = "";
+    reportsListEl.innerHTML = "";
+    reportsClosedEl.innerHTML = "";
+    sendAlertsFeedback.textContent = "";
+    morningResetFeedback.textContent = "";
+    regFeedback.textContent = "";
+    summaryBedsEl.textContent = "-";
+    summaryPeopleEl.textContent = "-";
+    summaryReportsEl.textContent = "-";
+    rescueBadgeEl.hidden = true;
+
+    signinFeedback.textContent = errorMessage;
+    signinFeedback.className = errorMessage ? "card-feedback error" : "card-feedback";
+  }
+
+  function showSignedInView(initialPeople) {
+    isSignedIn = true;
+    signinWrap.hidden = true;
+    staffWorkspace.hidden = false;
+    staffModeChip.hidden = false;
+    signinFeedback.textContent = "";
+    activateTab(getTabFromHash(), false);
+
+    renderPeople(initialPeople);
+    loadShelters();
+    loadOutbox();
+    loadReports();
+  }
+
+  async function validateAndSignIn(candidatePasscode, isSilent = false) {
+    if (!apiBase) {
+      showSignedOutView("API_BASE_URL is not configured.");
+      return;
+    }
+    if (!candidatePasscode) {
+      showSignedOutView(isSilent ? "" : "Enter the staff passcode.");
+      return;
+    }
+
+    signinBtn.disabled = true;
+    if (!isSilent) {
+      signinFeedback.textContent = "Checking passcode...";
+      signinFeedback.className = "card-feedback";
+    }
+
+    try {
+      const res = await fetch(`${apiBase}/people`, {
+        headers: { "X-Staff-Passcode": candidatePasscode },
+        cache: "no-store",
+      });
+
+      if (res.status === 401) {
+        sessionStorage.removeItem(PASSCODE_KEY);
+        showSignedOutView(isSilent ? "" : "That passcode is not correct");
+        return;
+      }
+
+      if (!res.ok) {
+        showSignedOutView(isSilent ? "" : `Could not verify passcode (HTTP ${res.status}).`);
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      sessionStorage.setItem(PASSCODE_KEY, candidatePasscode);
+      passcodeInput.value = "";
+      showSignedInView(Array.isArray(data.people) ? data.people : []);
+    } catch (err) {
+      showSignedOutView(isSilent ? "" : `Network error (${err.message}).`);
+    } finally {
+      signinBtn.disabled = false;
+    }
   }
 
   passcodeForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const val = passcodeInput.value;
-    if (!val) return;
-    sessionStorage.setItem(PASSCODE_KEY, val);
-    passcodeInput.value = "";
-    updatePasscodeUI();
-    loadPeople();
-    loadOutbox();
-    loadReports();
+    validateAndSignIn(passcodeInput.value, false);
   });
 
   lockBtn.addEventListener("click", () => {
     sessionStorage.removeItem(PASSCODE_KEY);
     passcodeInput.value = "";
-    updatePasscodeUI();
-
-    loadedPeople = [];
-    loadedReports = [];
-    updateSummary();
-
-    peopleListEl.innerHTML = "";
-    peopleStatusEl.textContent = "Unlock staff mode above to view registered people.";
-    peopleStatusEl.className = "status-message";
-
-    outboxListEl.innerHTML = "";
-    outboxOlderEl.innerHTML = "";
-    sendAlertsFeedback.textContent = "";
-    morningResetFeedback.textContent = "";
-    outboxStatusEl.textContent = "Unlock staff mode above to view the simulated SMS outbox.";
-    outboxStatusEl.className = "status-message";
-
-    reportsListEl.innerHTML = "";
-    reportsClosedEl.innerHTML = "";
-    reportsStatusEl.textContent = "Unlock staff mode above to view incoming reports.";
-    reportsStatusEl.className = "status-message";
+    showSignedOutView("");
+    passcodeInput.focus();
   });
 
   // ---------------------------------------------------------------------------
@@ -1431,16 +1490,16 @@
     }
   }
 
-  updatePasscodeUI();
-  activateTab(getTabFromHash(), false);
-
   refreshBtn.addEventListener("click", loadShelters);
   refreshPeopleBtn.addEventListener("click", loadPeople);
   refreshOutboxBtn.addEventListener("click", loadOutbox);
   refreshReportsBtn.addEventListener("click", loadReports);
 
-  loadShelters();
-  loadPeople();
-  loadOutbox();
-  loadReports();
+  // Boot: never load any staff data before validating passcode
+  const existingPasscode = getPasscode();
+  if (existingPasscode) {
+    validateAndSignIn(existingPasscode, true);
+  } else {
+    showSignedOutView("");
+  }
 })();

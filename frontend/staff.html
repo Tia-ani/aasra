@@ -19,8 +19,8 @@
       <div class="brand">
         <img src="logo.png" alt="Aasra logo" class="logo" width="44" height="44" />
         <div>
-          <h1>Aasra · आसरा</h1>
-          <p class="tagline">Warm bed, one message away</p>
+          <h1>Staff</h1>
+          <p class="tagline">Aasra shelter console</p>
         </div>
       </div>
       <div class="header-right">
@@ -28,36 +28,37 @@
           <span>Staff mode</span>
           <button id="lock-btn" type="button" class="btn-lock">Lock</button>
         </div>
-        <nav class="site-nav" aria-label="Main navigation">
-          <a href="index.html" class="nav-link">Shelters</a>
-          <a href="report.html" class="nav-link">Report</a>
-          <a href="staff.html" class="nav-link active" aria-current="page">Staff</a>
-        </nav>
+        <a href="index.html" class="nav-link">Back to public site</a>
       </div>
     </div>
   </header>
 
   <main class="page main-content">
-    <section id="passcode-card" class="passcode-card" aria-label="Staff passcode">
-      <div class="passcode-header">
-        <h2>Unlock staff mode</h2>
+    <section id="signin-wrap" class="signin-wrap" aria-label="Staff sign-in">
+      <div class="signin-card">
+        <img src="logo.png" alt="Aasra logo" class="logo" width="56" height="56" />
+        <h2>Staff sign-in</h2>
+        <p class="helper-text">
+          Enter the shared prototype passcode to manage beds, registrations, alerts, and rescue reports.
+        </p>
+        <form id="passcode-form" class="signin-form" autocomplete="off">
+          <label class="field">
+            <span>Passcode</span>
+            <input
+              id="passcode-input"
+              type="password"
+              placeholder="Enter staff passcode"
+              required
+            />
+          </label>
+          <button id="signin-btn" type="submit" class="btn-primary">Sign in</button>
+          <p id="signin-feedback" class="card-feedback" aria-live="polite"></p>
+        </form>
       </div>
-      <p class="helper-text">
-        Shared prototype passcode. Stored in <code>sessionStorage</code> for this browser tab only.
-      </p>
-      <form id="passcode-form" class="passcode-row" autocomplete="off">
-        <input
-          id="passcode-input"
-          type="password"
-          placeholder="Enter staff passcode"
-          aria-label="Staff passcode"
-          required
-        />
-        <button type="submit" class="btn-primary">Unlock</button>
-      </form>
     </section>
 
-    <section class="summary-strip" aria-label="Current summary">
+    <div id="staff-workspace" hidden>
+      <section class="summary-strip" aria-label="Current summary">
       <div class="summary-card">
         <span class="summary-label">Total free beds</span>
         <strong id="summary-beds" class="summary-value">-</strong>
@@ -260,6 +261,7 @@
       <div id="reports-list" class="compact-list"></div>
       <div id="reports-closed-container"></div>
     </section>
+    </div>
   </main>
 
   <footer class="site-footer">

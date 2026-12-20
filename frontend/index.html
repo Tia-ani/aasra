@@ -22,40 +22,68 @@
 
   <header class="site-header">
     <div class="page header-inner">
-      <div class="brand">
+      <a href="index.html" class="brand">
         <img src="logo.png" alt="Aasra logo" class="logo" width="44" height="44" />
         <div>
           <h1>Aasra · आसरा</h1>
           <p class="tagline">Warm bed, one message away</p>
         </div>
-      </div>
+      </a>
       <div class="header-right">
         <nav class="site-nav" aria-label="Main navigation">
           <a href="index.html" class="nav-link active" aria-current="page">Shelters</a>
           <a href="report.html" class="nav-link">Report</a>
-          <a href="staff.html" class="nav-link">Staff</a>
         </nav>
       </div>
     </div>
   </header>
 
   <main class="page main-content">
+    <section class="hero-card" aria-label="Introduction">
+      <h2>Find a warm bed tonight.</h2>
+      <p class="hero-sub">
+        Real Delhi DUSIB winter shelters with bed availability updates and a quick way for passers-by to alert rescue teams.
+      </p>
+      <div class="hero-actions">
+        <a href="#shelters-section" class="btn-hero-primary">See shelters with free beds</a>
+        <a href="report.html" class="btn-hero-secondary">Report someone who needs help</a>
+      </div>
+    </section>
+
+    <section class="how-section" aria-label="How Aasra works">
+      <h2 class="section-heading">How it works</h2>
+      <ol class="step-cards">
+        <li class="step-card">
+          <span class="step-num" aria-hidden="true">1</span>
+          <div>
+            <h3>Shelters update free beds</h3>
+            <p>Staff update available beds on a simple mobile console.</p>
+          </div>
+        </li>
+        <li class="step-card">
+          <span class="step-num" aria-hidden="true">2</span>
+          <div>
+            <h3>People receive bed alerts</h3>
+            <p>Registered people get nearby shelter options (simulated in an outbox here).</p>
+          </div>
+        </li>
+        <li class="step-card">
+          <span class="step-num" aria-hidden="true">3</span>
+          <div>
+            <h3>Passers-by can report</h3>
+            <p><a href="report.html">Share a photo and location</a> so a rescue team can verify and assign a bed.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
     <section class="notice-card" aria-label="Data notice">
       <p>
         Shelter names and capacities are from public DUSIB listings; <strong>free-bed counts are simulated</strong>.
       </p>
     </section>
 
-    <section class="how-it-works" aria-label="How Aasra works">
-      <h2>How it works</h2>
-      <ol class="how-steps">
-        <li><strong>Shelters update free beds</strong> on a simple mobile staff screen.</li>
-        <li><strong>Registered people get bed alerts</strong> for their area (simulated in an on-screen outbox here).</li>
-        <li><strong>See someone outside?</strong> <a href="report.html">Send a photo &amp; location report</a> for the rescue team to verify.</li>
-      </ol>
-    </section>
-
-    <div class="shelters-layout">
+    <div id="shelters-section" class="shelters-layout">
       <div class="shelters-map-col">
         <div id="area-filters" class="filter-pills" role="group" aria-label="Area filter"></div>
         <section id="map-section" class="map-section" aria-label="Shelter availability map">
@@ -64,7 +92,7 @@
             <span class="legend-item"><span class="legend-dot dot-high" aria-hidden="true"></span>Beds free (6+)</span>
             <span class="legend-item"><span class="legend-dot dot-low" aria-hidden="true"></span>Few beds (1–5)</span>
             <span class="legend-item"><span class="legend-dot dot-none" aria-hidden="true"></span>Full (0)</span>
-            <span class="legend-note">Simulated counts - Tap a shelter card to centre it</span>
+            <span class="legend-note">Simulated counts - Tap a card to centre it</span>
           </div>
         </section>
       </div>
@@ -81,8 +109,9 @@
   </main>
 
   <footer class="site-footer">
-    <div class="page">
+    <div class="page footer-inner">
       <p>Aasra prototype - Winter Hacks 2026 - For real help in Delhi call <a href="tel:14461">14461</a>.</p>
+      <a href="staff.html" class="footer-staff-link">Staff sign-in</a>
     </div>
   </footer>
 
