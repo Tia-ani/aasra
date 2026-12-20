@@ -4,11 +4,18 @@
 <h3 align="center">Warm bed , One message away!</h3>
 <p align="center"><b>Getting Delhi's empty shelter beds to the people outside.</b></p>
 
+## Demo video
+
+Watch the demo (under 3 minutes) showing the live app and the AWS services running: **https://youtu.be/fUFFqR43l-Y**
+
+- **Live app:** https://3svdcve9uk.execute-api.ap-southeast-2.amazonaws.com/prod/
+- The staff console is passcode-protected, because it can change live data. The demo video shows the full staff flow.
+
 Built for **Winter Hacks 2026** (WeMakeDevs × AWS Builder Center).
 
 > ⚠️ **Prototype. For real help call 14461.** In a medical emergency call **112**. Aasra is not connected to DUSIB or any real rescue team.
 
-> ✅ **Status:** Core prototype live. Ticked features work on the public URL; unticked ones are stretch goals.
+> ✅ **Status:** Live prototype on AWS (`ap-southeast-2`, Sydney).
 
 ## The problem
 
@@ -16,8 +23,8 @@ On a Delhi winter night, a shelter may have free beds while someone nearby sleep
 
 ## What Aasra does
 
-1. **Shelter staff** update the number of free beds.
-2. **Staff register people** who have given their consent. Aasra generates bed alerts listing up to 3 nearby shelters with free beds (simulated as SMS in an on-screen outbox for this prototype).
+1. **Shelter staff** update simulated free-bed counts for 13 real DUSIB shelters.
+2. **Staff register people** who have given their consent. Aasra generates bed alerts listing up to 3 nearby shelters with free beds as simulated SMS in an on-screen Outbox. Alerts are bilingual — Hindi first and English below — and include helpline **14461**. Hindi appears only in outbox messages.
 3. When someone arrives, staff mark **"Staying here"** — the alerts stop and the shelter's free beds decrease by 1 atomically.
 4. When they leave (or during the daily 11:00 AM IST morning reset), alerts resume and the bed is released. Staff can also opt a person out permanently.
 
@@ -27,7 +34,7 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 
 1. **Ask first**, if it's safe, whether they would like help.
 2. **Open Aasra → Report**, take a photo with the camera (avoid their face) and attach the GPS location.
-3. **The rescue team verifies the report** and assigns a shelter with a free bed, then closes the case (which deletes the private photo).
+3. **The simulated rescue team verifies the report** and assigns a shelter with a free bed, then closes the case (which deletes the private photo).
 
 📞 **Urgent, or Aasra unavailable?** Call DUSIB's shelter control room, toll free **14461**. In a medical emergency, call **112**.
 
@@ -35,35 +42,34 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 
 ## Features
 
-- [x] Shelter list with colour-coded availability (`Full`, `Few beds`, `Beds free`)
-- [x] Staff screen to update free beds
+- [x] Shelter list of 13 real DUSIB shelters with colour-coded availability (`Full`, `Few beds`, `Beds free`)
+- [x] Staff console to update simulated free beds
 - [x] Staff registration of people with consent (masked phone numbers)
-- [x] Bilingual (Hindi + English) simulated SMS alerts (on-screen outbox) for available beds + nightly EventBridge schedule
+- [x] Bilingual (Hindi first, English below, with helpline 14461) simulated SMS alerts in an on-screen Outbox + nightly EventBridge schedule
 - [x] "Staying here" toggle, "Left", daily morning reset, and permanent staff opt-out
 - [x] Photo and location report, taken with the camera (private S3 pre-signed upload)
-- [x] Rescue team verification, shelter assignment, and case closure (deletes photo)
-- [x] Map of shelters, colour-coded by availability (stretch goal)
+- [x] Simulated rescue team verification, shelter assignment, and case closure (deletes photo)
+- [x] Map of shelters, colour-coded by availability
 
 ## How to use
 
-### Shelter staff (`Staff` tab)
+### Shelter staff (`Staff sign-in` in footer)
 1. Enter the shared staff passcode (stored in `sessionStorage` for the current tab only).
-2. **Update free beds:** Use `−` / `+` or type a number (0 to DUSIB capacity) and click **Save**.
-3. **Register a person:** Enter a 10-digit Indian **test** mobile number, choose their area, tick the consent box, and click **Register person**. Only masked numbers (`+91 XXXXX XX210`) are ever returned or displayed.
-4. **Staying here / Left / Opt out:** Pick a shelter and click **Staying here** to reserve a bed and pause alerts; click **Left** (or **Run morning reset (demo)**) to release the bed and resume alerts; click **Opt out** to stop alerts permanently.
-5. **Simulated SMS outbox:** Click **Send alerts now** to generate alerts for all `active` people (also runs nightly at 9:00 PM IST via EventBridge).
+2. **Beds tab:** Use `−` / `+` or type a number (0 to DUSIB capacity) and click **Save**.
+3. **People tab:** Click **+ Register person**, enter a 10-digit Indian **test** mobile number, choose their area, tick the consent box, and submit. Only masked numbers (`+91 XXXXX XX210`) are ever returned or displayed. Use **Staying here**, **Left**, **Opt out** (under **More**), or **Run morning reset (demo)**.
+4. **Alerts tab:** Click **Send alerts now** to generate bilingual (Hindi + English) simulated SMS alerts for all `active` people (also runs nightly at 9:00 PM IST via EventBridge).
 
-### Passers-by (`Report` tab)
+### Passers-by (`Report` page)
 1. Ask first if it is safe.
-2. Take a photo with the camera (avoid faces; JPEG/PNG, max 3 MB).
+2. Tap **Take photo** (avoid faces; JPEG/PNG, max 3 MB).
 3. Tap **Use my current location** to attach Delhi GPS coordinates and add an optional note (max 200 chars).
 4. Submit — the photo uploads directly to a private S3 bucket via a 5-minute pre-signed POST.
 
-### Rescue team (`Staff` tab → `Rescue Team — Reports`)
-1. Open the incoming report, inspect the private short-lived photo link, and open the Google Maps pin.
-2. Click **Verify** (`new → verified`).
-3. Choose a shelter with free beds and click **Assign shelter** (`verified → assigned`; atomically decreases free beds by 1).
-4. Click **Close & delete photo** (`closed`; deletes the private photo from S3).
+### Rescue team (`Staff` → `Rescue` tab)
+1. Open the incoming report, inspect the private short-lived photo thumbnail, and open the Google Maps pin.
+2. Click **Verify report** (`New > Verified`).
+3. Choose a shelter with free beds and click **Assign shelter** (`Verified > Assigned`; atomically decreases free beds by 1).
+4. Click **Close & delete photo** (`Closed`; deletes the private photo from S3).
 
 ## Architecture
 
@@ -76,12 +82,12 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 | Photos | S3 (private bucket, 3 MB pre-signed POST, 5-min signed GET, deleted on close + 7-day lifecycle) |
 | Text messages | Simulated outbox (DynamoDB) |
 | Schedules | EventBridge (9:00 PM IST nightly alerts, 11:00 AM IST daily morning reset) |
-| Infrastructure | AWS SAM (`template.yaml`), region `ap-southeast-2` (Sydney) |
+| Infrastructure | AWS CloudFormation / SAM (`template.yaml`), region `ap-southeast-2` (Sydney) |
 
 ```
 Browser → API Gateway (HTTPS) → Lambda (serve_frontend, read-only) → S3 (private frontend)
 Public shelters → API Gateway → Lambda (shelters) → DynamoDB (Shelters)
-Staff screen → API Gateway → Lambda (update_shelter, people, update_person) → DynamoDB
+Staff console → API Gateway → Lambda (update_shelter, people, update_person) → DynamoDB
 EventBridge (9 PM IST) / POST /alerts/send → Lambda (send_alerts) → DynamoDB (Outbox, 7-day TTL)
 EventBridge (11 AM IST) / POST /reset/morning → Lambda (morning_reset) → DynamoDB
 Report form → POST /reports → Lambda (create_report) → DynamoDB (Reports) + pre-signed S3 POST
@@ -97,14 +103,18 @@ Rescue view → GET/PATCH /reports → Lambda (list_reports, update_report) → 
 - No reporter identity is stored on reports. Reporters are asked to avoid capturing faces.
 - No phone numbers, passcodes, AWS keys or photos are committed to this repo.
 
-## Real and simulated data
+## Real vs simulated
 
-| Data | Source |
+- **Real:** 13 DUSIB shelter names and capacities (from public DUSIB listings, 18–19 Dec 2026) and the live AWS infrastructure in `ap-southeast-2` (Lambda, API Gateway, DynamoDB, S3, EventBridge, CloudFormation/SAM).
+- **Simulated:** free-bed counts, SMS delivery (shown in an on-screen bilingual Outbox), and the rescue team workflow (not connected to DUSIB — for real help, call **14461**).
+
+| Data / component | Status |
 |---|---|
-| Shelter names, locations, capacity | Public DUSIB listings (18 Dec 2026) |
+| 13 shelter names, locations, capacities | Real (public DUSIB listings, 18–19 Dec 2026) |
+| AWS backend, API, database, schedules, storage | Real (`ap-southeast-2`, Sydney) |
 | Free-bed counts | Simulated for this demo |
-| SMS alerts | Simulated in an on-screen outbox (DynamoDB) |
-| Rescue team workflow | Simulated in the staff screen (not connected to DUSIB) |
+| SMS alerts (Hindi + English, with helpline 14461) | Simulated in an on-screen Outbox (DynamoDB); Hindi appears only in outbox messages |
+| Rescue team workflow | Simulated in the staff console (not connected to DUSIB) |
 | People and phone numbers | Test data only (masked in all API responses and UI) |
 
 ## Why SMS is simulated
@@ -113,7 +123,7 @@ We planned to text bed alerts to people using Amazon SNS. SMS is not supported o
 
 ## Limitations
 
-- **SMS is simulated:** SMS is not supported on our AWS Free plan project, so bilingual (Hindi + English) alerts appear in a staff-only outbox instead of going to phones. Sending real SMS at scale in India also needs DLT registration and DLT-approved templates for both Hindi and English messages. There is no reply or "STOP" option; staff handle opt-outs.
+- **SMS is simulated:** SMS is not supported on our AWS Free plan project, so bilingual (Hindi first, English below) alerts appear in a staff-only Outbox instead of going to phones. Sending real SMS at scale in India also needs DLT registration and DLT-approved templates for both Hindi and English messages. There is no reply or "STOP" option; staff handle opt-outs.
 - **CloudFront is blocked on new Free plan accounts:** Creating a CloudFront distribution requires manual AWS Support verification, so the frontend is served over HTTPS from a private S3 bucket through API Gateway and a read-only Lambda.
 - **Simulated data & rescue team:** Free-bed counts and the rescue workflow are simulated for the demo; Aasra is not connected to DUSIB.
 - **Prototype staff authentication:** Staff access uses one shared passcode passed as a `NoEcho` deploy parameter and checked in constant time in Lambda. This is a prototype shortcut, not production-grade authentication.
@@ -122,9 +132,9 @@ We planned to text bed alerts to people using Amazon SNS. SMS is not supported o
 
 ## Future work
 
-- Real SMS delivery via SNS/DLT-approved bilingual templates.
-- Hindi interface for reporters and staff.
-- Direct integration with DUSIB's live shelter occupancy feed and rescue dispatch.
+- Real SMS delivery once available (with DLT-approved bilingual templates).
+- A Hindi interface for reporters and staff.
+- Integration with DUSIB's rescue teams.
 
 ## How to deploy
 
@@ -152,7 +162,7 @@ Prerequisites: AWS CLI v2 configured for `ap-southeast-2` (e.g. `aws login --pro
      --profile aasra \
      --parameter-overrides StaffPasscode=<YOUR_CHOSEN_PASSCODE>
    ```
-3. **Seed the 5 real DUSIB shelters** (with simulated free-bed counts):
+3. **Seed the 13 real DUSIB shelters** (with simulated free-bed counts):
    ```bash
    python3 scripts/seed_shelters.py \
      --table <SheltersTableName_FROM_OUTPUTS> \
@@ -175,12 +185,17 @@ Prerequisites: AWS CLI v2 configured for `ap-southeast-2` (e.g. `aws login --pro
 ## Demo
 
 - **Live app:** https://3svdcve9uk.execute-api.ap-southeast-2.amazonaws.com/prod/
-- **Video:** _TODO: add YouTube demo link (under 3 minutes)._
-- **Screenshots:** _TODO: add screenshots of Shelter list, Staff screen, Simulated SMS outbox, Report form, and Rescue view._
+- **Demo video (under 3 minutes):** https://youtu.be/fUFFqR43l-Y
+- The staff console is passcode-protected, because it can change live data. The demo video shows the full staff flow.
 
 ## AI tools used
 
-- **TODO:** _list AI tools used and how they helped._
+- Claude (Anthropic): used to evaluate the idea, for the logo design, for the README and writeup drafts, and to explain concepts I did not know.
+- Antigravity: coding assistance while building the app.
+- Google Flow: AI-generated opening illustration clips in the demo video. These are labelled "AI-generated illustration" in the video.
+- The video voiceover is my own voice.
+
+All design decisions, testing, and deployment were done by me.
 
 ## Credits and licence
 
