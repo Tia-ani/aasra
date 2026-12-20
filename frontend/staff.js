@@ -941,28 +941,72 @@
 
     header.appendChild(left);
     header.appendChild(time);
-
-    const text = msg.text || "";
-    const isLong = text.length > CLAMP_CHAR_LIMIT;
-    const bubble = document.createElement("p");
-    bubble.className = isLong ? "sms-bubble clamped" : "sms-bubble";
-    bubble.textContent = text;
-
     card.appendChild(header);
-    card.appendChild(bubble);
 
-    if (isLong) {
-      const toggleBtn = document.createElement("button");
-      toggleBtn.type = "button";
-      toggleBtn.className = "btn-link";
-      toggleBtn.textContent = "Show more";
-      toggleBtn.setAttribute("aria-expanded", "false");
-      toggleBtn.addEventListener("click", () => {
-        const clamped = bubble.classList.toggle("clamped");
-        toggleBtn.textContent = clamped ? "Show more" : "Show less";
-        toggleBtn.setAttribute("aria-expanded", String(!clamped));
-      });
-      card.appendChild(toggleBtn);
+    const textHi = msg.textHi || "";
+    const textEn = msg.textEn || msg.text || "";
+
+    if (textHi) {
+      const isLong = textHi.length > CLAMP_CHAR_LIMIT || textEn.length > CLAMP_CHAR_LIMIT;
+
+      const bubbleHi = document.createElement("p");
+      bubbleHi.className = isLong ? "sms-bubble sms-hi clamped" : "sms-bubble sms-hi";
+      bubbleHi.lang = "hi";
+      bubbleHi.textContent = textHi;
+      card.appendChild(bubbleHi);
+
+      let enTextEl = null;
+      if (textEn) {
+        const enWrap = document.createElement("div");
+        enWrap.className = "sms-en-wrap";
+
+        const enLabel = document.createElement("span");
+        enLabel.className = "sms-en-label";
+        enLabel.textContent = "English";
+
+        enTextEl = document.createElement("p");
+        enTextEl.className = isLong ? "sms-en-text clamped" : "sms-en-text";
+        enTextEl.textContent = textEn;
+
+        enWrap.appendChild(enLabel);
+        enWrap.appendChild(enTextEl);
+        card.appendChild(enWrap);
+      }
+
+      if (isLong) {
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "btn-link";
+        toggleBtn.textContent = "Show more";
+        toggleBtn.setAttribute("aria-expanded", "false");
+        toggleBtn.addEventListener("click", () => {
+          const clamped = bubbleHi.classList.toggle("clamped");
+          if (enTextEl) enTextEl.classList.toggle("clamped", clamped);
+          toggleBtn.textContent = clamped ? "Show more" : "Show less";
+          toggleBtn.setAttribute("aria-expanded", String(!clamped));
+        });
+        card.appendChild(toggleBtn);
+      }
+    } else {
+      const isLong = textEn.length > CLAMP_CHAR_LIMIT;
+      const bubble = document.createElement("p");
+      bubble.className = isLong ? "sms-bubble clamped" : "sms-bubble";
+      bubble.textContent = textEn;
+      card.appendChild(bubble);
+
+      if (isLong) {
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "btn-link";
+        toggleBtn.textContent = "Show more";
+        toggleBtn.setAttribute("aria-expanded", "false");
+        toggleBtn.addEventListener("click", () => {
+          const clamped = bubble.classList.toggle("clamped");
+          toggleBtn.textContent = clamped ? "Show more" : "Show less";
+          toggleBtn.setAttribute("aria-expanded", String(!clamped));
+        });
+        card.appendChild(toggleBtn);
+      }
     }
 
     return card;

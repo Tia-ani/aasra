@@ -38,7 +38,7 @@ Many people who need shelter have no phone, are not registered, or don't know sh
 - [x] Shelter list with colour-coded availability (`Full`, `Few beds`, `Beds free`)
 - [x] Staff screen to update free beds
 - [x] Staff registration of people with consent (masked phone numbers)
-- [x] Simulated SMS alerts (on-screen outbox) for available beds + nightly EventBridge schedule
+- [x] Bilingual (Hindi + English) simulated SMS alerts (on-screen outbox) for available beds + nightly EventBridge schedule
 - [x] "Staying here" toggle, "Left", daily morning reset, and permanent staff opt-out
 - [x] Photo and location report, taken with the camera (private S3 pre-signed upload)
 - [x] Rescue team verification, shelter assignment, and case closure (deletes photo)
@@ -113,12 +113,18 @@ We planned to text bed alerts to people using Amazon SNS. SMS is not supported o
 
 ## Limitations
 
-- **SMS is simulated:** SMS is not supported on our AWS Free plan project, so alerts appear in a staff-only outbox instead of going to phones. Sending at scale in India also needs DLT registration. There is no reply or "STOP" option; staff handle opt-outs.
+- **SMS is simulated:** SMS is not supported on our AWS Free plan project, so bilingual (Hindi + English) alerts appear in a staff-only outbox instead of going to phones. Sending real SMS at scale in India also needs DLT registration and DLT-approved templates for both Hindi and English messages. There is no reply or "STOP" option; staff handle opt-outs.
 - **CloudFront is blocked on new Free plan accounts:** Creating a CloudFront distribution requires manual AWS Support verification, so the frontend is served over HTTPS from a private S3 bucket through API Gateway and a read-only Lambda.
 - **Simulated data & rescue team:** Free-bed counts and the rescue workflow are simulated for the demo; Aasra is not connected to DUSIB.
 - **Prototype staff authentication:** Staff access uses one shared passcode passed as a `NoEcho` deploy parameter and checked in constant time in Lambda. This is a prototype shortcut, not production-grade authentication.
 - **Camera capture caveat:** A browser cannot fully block gallery uploads, so every report is verified by a person before dispatch.
 - **Real rollout:** Deploying in production requires partnerships with DUSIB and shelter operators.
+
+## Future work
+
+- Real SMS delivery via SNS/DLT-approved bilingual templates.
+- Hindi interface for reporters and staff.
+- Direct integration with DUSIB's live shelter occupancy feed and rescue dispatch.
 
 ## How to deploy
 

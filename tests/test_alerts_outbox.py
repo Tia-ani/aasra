@@ -73,11 +73,44 @@ class TestAlertsAndOutbox(unittest.TestCase):
         )
         self.shelters_table = FakeTable(
             [
-                {"shelterId": "ns-007", "name": "Lahori Gate", "area": "Old Delhi", "freeBeds": Decimal("8")},
-                {"shelterId": "ns-011", "name": "Fatehpuri", "area": "Old Delhi", "freeBeds": Decimal("12")},
-                {"shelterId": "ns-022", "name": "Mori Gate", "area": "Old Delhi", "freeBeds": Decimal("5")},
-                {"shelterId": "ns-025", "name": "Ajmere Gate", "area": "Old Delhi", "freeBeds": Decimal("20")},
-                {"shelterId": "ns-013", "name": "Jhandewalan", "area": "Karol Bagh", "freeBeds": Decimal("3")},
+                {
+                    "shelterId": "ns-007",
+                    "name": "Lahori Gate",
+                    "nameHi": "लाहौरी गेट",
+                    "area": "Old Delhi",
+                    "areaHi": "पुरानी दिल्ली",
+                    "freeBeds": Decimal("8"),
+                },
+                {
+                    "shelterId": "ns-011",
+                    "name": "Fatehpuri",
+                    "nameHi": "फतेहपुरी रेलवे स्टेशन",
+                    "area": "Old Delhi",
+                    "areaHi": "पुरानी दिल्ली",
+                    "freeBeds": Decimal("12"),
+                },
+                {
+                    "shelterId": "ns-022",
+                    "name": "Mori Gate",
+                    "nameHi": "फूल मंडी, मोरी गेट",
+                    "area": "Old Delhi",
+                    "areaHi": "पुरानी दिल्ली",
+                    "freeBeds": Decimal("5"),
+                },
+                {
+                    "shelterId": "ns-025",
+                    "name": "Ajmere Gate",
+                    "nameHi": "गली बोरियां, अजमेरी गेट",
+                    "area": "Old Delhi",
+                    "areaHi": "पुरानी दिल्ली",
+                    "freeBeds": Decimal("20"),
+                },
+                {
+                    "shelterId": "ns-013",
+                    "name": "Jhandewalan",
+                    "area": "Karol Bagh",
+                    "freeBeds": Decimal("3"),
+                },
             ]
         )
         self.outbox_table = FakeTable()
@@ -106,17 +139,29 @@ class TestAlertsAndOutbox(unittest.TestCase):
         old_delhi_msg = by_area["Old Delhi"]
         self.assertEqual(old_delhi_msg["maskedPhone"], "+91 XXXXX XX210")
         self.assertEqual(
-            old_delhi_msg["text"],
-            "Aasra: beds free tonight - Ajmere Gate (Old Delhi): 20; Fatehpuri (Old Delhi): 12; Lahori Gate (Old Delhi): 8",
+            old_delhi_msg["textEn"],
+            "Aasra: beds free tonight - Ajmere Gate (Old Delhi): 20; Fatehpuri (Old Delhi): 12; Lahori Gate (Old Delhi): 8. Help: 14461",
+        )
+        self.assertEqual(old_delhi_msg["text"], old_delhi_msg["textEn"])
+        self.assertEqual(
+            old_delhi_msg["textHi"],
+            "आसरा: आज रात खाली बिस्तर - गली बोरियां, अजमेरी गेट (पुरानी दिल्ली): 20; फतेहपुरी रेलवे स्टेशन (पुरानी दिल्ली): 12; लाहौरी गेट (पुरानी दिल्ली): 8। मदद: 14461",
         )
 
-        # Karol Bagh active person gets only Karol Bagh shelter
+        # Karol Bagh shelter has NO nameHi/areaHi -> Hindi SMS falls back cleanly to English name & area
         kb_msg = by_area["Karol Bagh"]
         self.assertEqual(kb_msg["maskedPhone"], "+91 XXXXX XX315")
         self.assertEqual(
-            kb_msg["text"],
-            "Aasra: beds free tonight - Jhandewalan (Karol Bagh): 3",
+            kb_msg["textEn"],
+            "Aasra: beds free tonight - Jhandewalan (Karol Bagh): 3. Help: 14461",
         )
+        self.assertEqual(
+            kb_msg["textHi"],
+            "आसरा: आज रात खाली बिस्तर - Jhandewalan (Karol Bagh): 3। मदद: 14461",
+        )
+        self.assertIn("Jhandewalan", kb_msg["textHi"])
+        self.assertIn("3", kb_msg["textHi"])
+        self.assertIn("14461", kb_msg["textHi"])
 
         # Verify TTL is ~7 days from now and NO full phone number exists anywhere in Outbox
         now_ts = int(datetime.now(timezone.utc).timestamp())

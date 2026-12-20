@@ -71,6 +71,10 @@ def _to_ddb_shelter_item(shelter: dict, now_iso: str) -> dict:
         "freeBeds": {"N": str(int(shelter["freeBeds"]))},
         "updatedAt": {"S": now_iso},
     }
+    if shelter.get("nameHi"):
+        item["nameHi"] = {"S": str(shelter["nameHi"])}
+    if shelter.get("areaHi"):
+        item["areaHi"] = {"S": str(shelter["areaHi"])}
     if shelter.get("lat") is not None:
         item["lat"] = {"N": str(shelter["lat"])}
     if shelter.get("lng") is not None:

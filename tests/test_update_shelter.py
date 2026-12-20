@@ -53,7 +53,9 @@ class FakeSheltersTable:
                 "shelterId": "ns-007",
                 "nsCode": "007",
                 "name": "Lahori Gate",
+                "nameHi": "लाहौरी गेट",
                 "area": "Old Delhi",
+                "areaHi": "पुरानी दिल्ली",
                 "address": "Lahori Gate, Delhi",
                 "capacity": Decimal("350"),
                 "freeBeds": Decimal("8"),
@@ -138,6 +140,8 @@ class TestUpdateShelter(unittest.TestCase):
         body = json.loads(resp["body"])
         self.assertEqual(body["shelter"]["shelterId"], "ns-007")
         self.assertEqual(body["shelter"]["freeBeds"], 15)
+        self.assertEqual(body["shelter"]["nameHi"], "लाहौरी गेट")
+        self.assertEqual(body["shelter"]["areaHi"], "पुरानी दिल्ली")
         self.assertIn("updatedAt", body["shelter"])
         self.assertIn("attribute_exists(shelterId)", self.table.last_call["ConditionExpression"])
         self.assertIn(":freeBeds <= #cap", self.table.last_call["ConditionExpression"])

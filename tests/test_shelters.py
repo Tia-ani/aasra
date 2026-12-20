@@ -26,8 +26,10 @@ class TestStep1Shelters(unittest.TestCase):
         seen_ids = set()
         seen_codes = set()
         for s in shelters:
-            for field in ("shelterId", "nsCode", "name", "area", "address", "capacity", "freeBeds"):
+            for field in ("shelterId", "nsCode", "name", "nameHi", "area", "areaHi", "address", "capacity", "freeBeds"):
                 self.assertIn(field, s)
+            self.assertTrue(s["nameHi"].strip())
+            self.assertTrue(s["areaHi"].strip())
             self.assertNotIn(s["shelterId"], seen_ids)
             self.assertNotIn(s["nsCode"], seen_codes)
             seen_ids.add(s["shelterId"])

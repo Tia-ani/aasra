@@ -86,17 +86,32 @@ def _scan_all(table) -> list[dict]:
 # 1. Message creation (pure logic — independent of delivery channel)
 # ---------------------------------------------------------------------------
 
-def build_alert_text(shelters: list[dict]) -> str:
-    """Format up to 3 shelters into a short SMS message."""
+def build_alert_text_en(shelters: list[dict]) -> str:
+    """Format up to 3 shelters into a short English SMS message."""
     parts = [
         f"{s['name']} ({s['area']}): {int(s['freeBeds'])}"
         for s in shelters[:MAX_SHELTERS_PER_ALERT]
     ]
-    return "Aasra: beds free tonight - " + "; ".join(parts)
+    return "Aasra: beds free tonight - " + "; ".join(parts) + ". Help: 14461"
+
+
+def build_alert_text_hi(shelters: list[dict]) -> str:
+    """Format up to 3 shelters into a short Hindi SMS message using nameHi/areaHi (fallback to English)."""
+    parts = []
+    for s in shelters[:MAX_SHELTERS_PER_ALERT]:
+        name_hi = (s.get("nameHi") or "").strip() or s["name"]
+        area_hi = (s.get("areaHi") or "").strip() or s["area"]
+        parts.append(f"{name_hi} ({area_hi}): {int(s['freeBeds'])}")
+    return "आसरा: आज रात खाली बिस्तर - " + "; ".join(parts) + "। मदद: 14461"
+
+
+def build_alert_text(shelters: list[dict]) -> str:
+    """Backwards-compatible alias for English SMS text."""
+    return build_alert_text_en(shelters)
 
 
 def create_alert_messages(people: list[dict], shelters: list[dict]) -> list[dict]:
-    """Generate alert payloads for active people with at least one free bed in their area."""
+    """Generate bilingual alert payloads for active people with at least one free bed in their area."""
     shelters_by_area: dict[str, list[dict]] = {}
     for shelter in shelters:
         free_beds = int(shelter.get("freeBeds") or 0)
@@ -117,11 +132,15 @@ def create_alert_messages(people: list[dict], shelters: list[dict]) -> list[dict
         matching = shelters_by_area.get(area, [])[:MAX_SHELTERS_PER_ALERT]
         if not matching:
             continue
+        text_en = build_alert_text_en(matching)
+        text_hi = build_alert_text_hi(matching)
         messages.append(
             {
                 "maskedPhone": mask_phone(person.get("phone", "")),
                 "area": area,
-                "text": build_alert_text(matching),
+                "textHi": text_hi,
+                "textEn": text_en,
+                "text": text_en,
             }
         )
     return messages
@@ -132,7 +151,7 @@ def create_alert_messages(people: list[dict], shelters: list[dict]) -> list[dict
 # ---------------------------------------------------------------------------
 
 def deliver_messages_to_outbox(outbox_table, messages: list[dict], now: datetime | None = None) -> int:
-    """Persist simulated SMS messages to DynamoDB Outbox with a 7-day TTL."""
+    """Persist simulated bilingual SMS messages to DynamoDB Outbox with a 7-day TTL."""
     now_dt = now or datetime.now(timezone.utc)
     created_at = now_dt.isoformat()
     expires_at = int((now_dt + timedelta(days=OUTBOX_TTL_DAYS)).timestamp())
@@ -143,6 +162,8 @@ def deliver_messages_to_outbox(outbox_table, messages: list[dict], now: datetime
             "messageId": str(uuid.uuid4()),
             "maskedPhone": msg["maskedPhone"],
             "area": msg["area"],
+            "textHi": msg["textHi"],
+            "textEn": msg["textEn"],
             "text": msg["text"],
             "createdAt": created_at,
             "expiresAt": expires_at,

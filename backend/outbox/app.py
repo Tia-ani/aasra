@@ -51,11 +51,14 @@ def _to_public_message(item: dict) -> dict:
     expires = item.get("expiresAt")
     if isinstance(expires, Decimal):
         expires = int(expires)
+    text_en = item.get("textEn") or item.get("text")
     return {
         "messageId": item.get("messageId"),
         "maskedPhone": item.get("maskedPhone"),
         "area": item.get("area"),
-        "text": item.get("text"),
+        "textHi": item.get("textHi"),
+        "textEn": text_en,
+        "text": item.get("text") or text_en,
         "createdAt": item.get("createdAt"),
         "expiresAt": expires,
     }

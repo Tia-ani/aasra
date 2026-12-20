@@ -1376,11 +1376,40 @@ body {
   word-break: break-word;
 }
 
-.sms-bubble.clamped {
+.sms-bubble.clamped,
+.sms-en-text.clamped {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.sms-hi {
+  font-family: "Kohinoor Devanagari", "Devanagari Sangam MN", "Noto Sans Devanagari", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.sms-en-wrap {
+  padding: 0.35rem 0.6rem 0.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.sms-en-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.sms-en-text {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  word-break: break-word;
 }
 
 /* Rescue Report Cards & Step Bar */

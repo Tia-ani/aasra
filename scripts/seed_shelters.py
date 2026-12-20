@@ -34,6 +34,10 @@ def to_dynamodb_item(shelter: dict, now_iso: str) -> dict:
         "freeBeds": int(shelter["freeBeds"]),
         "updatedAt": now_iso,
     }
+    if shelter.get("nameHi"):
+        item["nameHi"] = shelter["nameHi"]
+    if shelter.get("areaHi"):
+        item["areaHi"] = shelter["areaHi"]
     if shelter.get("lat") is not None:
         item["lat"] = Decimal(str(shelter["lat"]))
     if shelter.get("lng") is not None:
