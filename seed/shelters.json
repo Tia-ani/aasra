@@ -55,6 +55,94 @@
       "lng": 77.21088028,
       "capacity": 90,
       "freeBeds": 3
+    },
+    {
+      "shelterId": "ns-002",
+      "nsCode": "002",
+      "name": "Katra Maula Bux, Roshanara Road",
+      "area": "North Delhi",
+      "address": "Katra Maula Bux, Roshanara Road, Delhi",
+      "lat": 28.67036955,
+      "lng": 77.2009162,
+      "capacity": 310,
+      "freeBeds": 22
+    },
+    {
+      "shelterId": "ns-003",
+      "nsCode": "003",
+      "name": "Kabool Nagar Shahdra",
+      "area": "Shahdara",
+      "address": "Kabool Nagar Shahdra, Delhi",
+      "lat": 28.6773037,
+      "lng": 77.2894055,
+      "capacity": 60,
+      "freeBeds": 0
+    },
+    {
+      "shelterId": "ns-010",
+      "nsCode": "010",
+      "name": "Nizamuddin Basti near Hazrat Nizamuddin Dargah",
+      "area": "Nizamuddin",
+      "address": "Nizamuddin Basti near Hazrat Nizamuddin Dargah, Delhi",
+      "lat": 28.59178167,
+      "lng": 77.24088667,
+      "capacity": 300,
+      "freeBeds": 9
+    },
+    {
+      "shelterId": "ns-014",
+      "nsCode": "014",
+      "name": "Property No. 10788-89, Jhandewalan, Road",
+      "area": "Karol Bagh",
+      "address": "Property No. 10788-89, Jhandewalan, Road, Delhi",
+      "lat": 28.65112,
+      "lng": 77.21199,
+      "capacity": 70,
+      "freeBeds": 3
+    },
+    {
+      "shelterId": "ns-016",
+      "nsCode": "016",
+      "name": "Gali Tel Mill, Nabi Karim",
+      "area": "Karol Bagh",
+      "address": "Gali Tel Mill, Nabi Karim, Delhi",
+      "lat": 28.6515143,
+      "lng": 77.21395121,
+      "capacity": 80,
+      "freeBeds": 17
+    },
+    {
+      "shelterId": "ns-020",
+      "nsCode": "020",
+      "name": "Kabir Basti Malka Ganj",
+      "area": "North Delhi",
+      "address": "Kabir Basti Malka Ganj, Delhi",
+      "lat": 28.67325762,
+      "lng": 77.20891628,
+      "capacity": 110,
+      "freeBeds": 5
+    },
+    {
+      "shelterId": "ns-021",
+      "nsCode": "021",
+      "name": "Ist Floor community Hall Sarai Phoosh",
+      "area": "Old Delhi",
+      "address": "Ist Floor community Hall Sarai Phoosh, Delhi",
+      "lat": 28.66589833,
+      "lng": 77.21140562,
+      "capacity": 60,
+      "freeBeds": 11
+    },
+    {
+      "shelterId": "ns-023",
+      "nsCode": "023",
+      "name": "759/1 Chabi Ganj Community center",
+      "area": "Old Delhi",
+      "address": "759/1 Chabi Ganj Community center, Delhi",
+      "lat": 28.66488381,
+      "lng": 77.22789303,
+      "capacity": 280,
+      "freeBeds": 8
     }
   ]
 }

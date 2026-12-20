@@ -60,6 +60,18 @@ class TestDemoReset(unittest.TestCase):
         self.assertIn("aasra-ReportsTable-TEST", first_args)
         self.assertIn("delete-item", first_args)
 
+    def test_reset_shelters_creates_or_updates_all_seed_shelters_via_put_item(self):
+        seed_file = ROOT / "seed" / "shelters.json"
+        with mock.patch.object(self.mod, "_aws_run") as run_mock:
+            count = self.mod.reset_shelters("aasra-SheltersTable-TEST", seed_file, "ap-southeast-2", "aasra")
+
+        self.assertEqual(count, 13)
+        self.assertEqual(run_mock.call_count, 13)
+        for call in run_mock.call_args_list:
+            args = call.args[0]
+            self.assertIn("put-item", args)
+            self.assertIn("aasra-SheltersTable-TEST", args)
+
 
 if __name__ == "__main__":
     unittest.main()

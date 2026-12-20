@@ -18,17 +18,27 @@ def _load_module(name: str, path: Path):
 
 
 class TestStep1Shelters(unittest.TestCase):
-    def test_seed_json_has_five_valid_shelters(self):
+    def test_seed_json_has_thirteen_valid_shelters(self):
         seed_path = ROOT / "seed" / "shelters.json"
         data = json.loads(seed_path.read_text(encoding="utf-8"))
         shelters = data["shelters"]
-        self.assertEqual(len(shelters), 5)
+        self.assertEqual(len(shelters), 13)
+        seen_ids = set()
+        seen_codes = set()
         for s in shelters:
             for field in ("shelterId", "nsCode", "name", "area", "address", "capacity", "freeBeds"):
                 self.assertIn(field, s)
+            self.assertNotIn(s["shelterId"], seen_ids)
+            self.assertNotIn(s["nsCode"], seen_codes)
+            seen_ids.add(s["shelterId"])
+            seen_codes.add(s["nsCode"])
             self.assertTrue(s["address"].endswith(", Delhi"))
             self.assertGreater(s["capacity"], 0)
             self.assertGreaterEqual(s["freeBeds"], 0)
+            self.assertLessEqual(s["freeBeds"], s["capacity"])
+            if s.get("lat") is not None or s.get("lng") is not None:
+                self.assertTrue(28.4 <= s["lat"] <= 28.9)
+                self.assertTrue(76.8 <= s["lng"] <= 77.4)
 
     def test_seed_converter_handles_decimals_and_null_coords(self):
         fake_boto3 = types.SimpleNamespace(Session=None)

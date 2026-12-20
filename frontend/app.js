@@ -255,17 +255,18 @@
       capText.textContent = `Capacity: ${capacity} (DUSIB)`;
       footer.appendChild(capText);
 
-      if (hasCoords) {
-        const mapLink = document.createElement("a");
-        mapLink.className = "map-link";
-        mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          `${shelter.lat},${shelter.lng}`
-        )}`;
-        mapLink.target = "_blank";
-        mapLink.rel = "noopener noreferrer";
-        mapLink.textContent = "Open in Maps";
-        footer.appendChild(mapLink);
-      }
+      const mapLink = document.createElement("a");
+      mapLink.className = "map-link";
+      const mapQuery = hasCoords
+        ? `${shelter.lat},${shelter.lng}`
+        : shelter.address || `${shelter.name}, Delhi`;
+      mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        mapQuery
+      )}`;
+      mapLink.target = "_blank";
+      mapLink.rel = "noopener noreferrer";
+      mapLink.textContent = "Open in Maps";
+      footer.appendChild(mapLink);
 
       card.appendChild(footer);
       listEl.appendChild(card);
