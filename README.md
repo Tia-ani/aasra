@@ -1,7 +1,7 @@
 <p align="center"><img src="logo.png" width="120" alt="Aasra logo"></p>
 
 <h1 align="center">Aasra · आसरा</h1>
-<h3 align="center">Warm bed , One message away!</h3>
+<h3 align="center">Warm bed. One message away!</h3>
 <p align="center"><b>Getting Delhi's empty shelter beds to the people outside.</b></p>
 
 ## Demo video
@@ -24,7 +24,7 @@ On a Delhi winter night, a shelter may have free beds while someone nearby sleep
 ## What Aasra does
 
 1. **Shelter staff** update simulated free-bed counts for 13 real DUSIB shelters.
-2. **Staff register people** who have given their consent. Aasra generates bed alerts listing up to 3 nearby shelters with free beds as simulated SMS in an on-screen Outbox. Alerts are bilingual — Hindi first and English below — and include helpline **14461**. Hindi appears only in outbox messages.
+2. **Staff register people** who have given their consent. Aasra generates bed alerts listing up to 3 nearby shelters with free beds as simulated SMS in an on-screen Outbox. Alerts are bilingual — Hindi first and English below — and include helpline **14461**. Hindi appears in the outbox messages and in the app name only.
 3. When someone arrives, staff mark **"Staying here"** — the alerts stop and the shelter's free beds decrease by 1 atomically.
 4. When they leave (or during the daily 11:00 AM IST morning reset), alerts resume and the bed is released. Staff can also opt a person out permanently.
 
@@ -113,18 +113,18 @@ Rescue view → GET/PATCH /reports → Lambda (list_reports, update_report) → 
 | 13 shelter names, locations, capacities | Real (public DUSIB listings, 18–19 Dec 2026) |
 | AWS backend, API, database, schedules, storage | Real (`ap-southeast-2`, Sydney) |
 | Free-bed counts | Simulated for this demo |
-| SMS alerts (Hindi + English, with helpline 14461) | Simulated in an on-screen Outbox (DynamoDB); Hindi appears only in outbox messages |
+| SMS alerts (Hindi + English, with helpline 14461) | Simulated in an on-screen Outbox (DynamoDB); Hindi appears in the outbox messages and in the app name only. |
 | Rescue team workflow | Simulated in the staff console (not connected to DUSIB) |
 | People and phone numbers | Test data only (masked in all API responses and UI) |
 
 ## Why SMS is simulated
 
-We planned to text bed alerts to people using Amazon SNS. SMS is not supported on our AWS Free plan project, so we show each message in an on-screen outbox instead. With SMS access, and DLT registration for sending at scale in India, these messages would go to people's phones.
+I planned to text bed alerts to people using Amazon SNS. SMS is not supported on my AWS Free plan project, so I show each message in an on-screen outbox instead. With SMS access, and DLT registration for sending at scale in India, these messages would go to people's phones.
 
 ## Limitations
 
-- **SMS is simulated:** SMS is not supported on our AWS Free plan project, so bilingual (Hindi first, English below) alerts appear in a staff-only Outbox instead of going to phones. Sending real SMS at scale in India also needs DLT registration and DLT-approved templates for both Hindi and English messages. There is no reply or "STOP" option; staff handle opt-outs.
-- **CloudFront is blocked on new Free plan accounts:** Creating a CloudFront distribution requires manual AWS Support verification, so the frontend is served over HTTPS from a private S3 bucket through API Gateway and a read-only Lambda.
+- **SMS is simulated:** SMS is not supported on my AWS Free plan project, so bilingual (Hindi first, English below) alerts appear in a staff-only Outbox instead of going to phones. Sending real SMS at scale in India also needs DLT registration and DLT-approved templates for both Hindi and English messages. There is no reply or "STOP" option; staff handle opt-outs.
+- **CloudFront:** CloudFront was blocked on my account (it required AWS Support verification), so the frontend is served over HTTPS from a private S3 bucket through API Gateway and a read-only Lambda.
 - **Simulated data & rescue team:** Free-bed counts and the rescue workflow are simulated for the demo; Aasra is not connected to DUSIB.
 - **Prototype staff authentication:** Staff access uses one shared passcode passed as a `NoEcho` deploy parameter and checked in constant time in Lambda. This is a prototype shortcut, not production-grade authentication.
 - **Camera capture caveat:** A browser cannot fully block gallery uploads, so every report is verified by a person before dispatch.
